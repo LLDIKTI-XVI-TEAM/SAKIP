@@ -41,7 +41,7 @@ function row(overrides: Partial<BarisRekap> = {}): BarisRekap {
 
 function props(rows: BarisRekap[] = [row()]): RekapProps {
     return { filters: { jadwal_id: 'j1', periode_id: 'p1' }, jadwal: { id: 'j1', tahun: 2026, status: 'aktif', renstra: 'Renstra Uji' },
-        pilihan_jadwal: [{ id: 'j1', label: '2026 · Renstra Uji' }, { id: 'j2', label: '2025 · Renstra Uji' }], pilihan_periode: [{ id: 'p1', nama: 'Triwulan I' }],
+        pilihan_jadwal: [{ id: 'j1', label: '2026 · Renstra Uji', periode: [{ id: 'p1', nama: 'Triwulan I', belum_dibuka: false }] }, { id: 'j2', label: '2025 · Renstra Uji', periode: [{ id: 'p2', nama: 'Triwulan II', belum_dibuka: false }] }], pilihan_periode: [{ id: 'p1', nama: 'Triwulan I' }],
         can: { ekspor: true }, ada_data_ekspor: rows.length > 0,
         baris: rows, pagination: { links: [], from: rows.length ? 1 : null, to: rows.length || null, total: rows.length } };
 }
@@ -228,7 +228,9 @@ it('mengirim filter GET tanpa page lama, mereset periode saat jadwal berganti, d
     render(<Rekap {...props()} />);
     fireEvent.change(screen.getByLabelText('Tahun / jadwal'), { target: { value: 'j2' } });
     expect((screen.getByLabelText('Periode') as HTMLSelectElement).value).toBe('');
-    expect((screen.getByLabelText('Periode') as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByLabelText('Periode') as HTMLSelectElement).disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText('Periode'), { target: { value: 'p2' } });
+    expect((screen.getByLabelText('Periode') as HTMLSelectElement).value).toBe('p2');
     fireEvent.submit(screen.getByRole('form', { name: 'Filter rekapitulasi' }));
     expect(request.get).toHaveBeenCalledWith('/laporan/rekap', expect.objectContaining({ preserveState: false }));
     act(() => { request.get.mock.calls[0][1].onNetworkError(); });

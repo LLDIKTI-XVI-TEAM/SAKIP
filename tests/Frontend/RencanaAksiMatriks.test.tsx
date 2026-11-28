@@ -112,8 +112,8 @@ function buatPayload(overrides?: Partial<RencanaAksiPayload>): RencanaAksiPayloa
         koreksi: { aktif: false, periode_ids: [] },
         // Bawaan: kedua periode efektif terbuka; test kunci menimpanya eksplisit.
         periode_dapat_ditulis: [PERIODE_1, PERIODE_2],
-        pengajuan: { siap: true, alasan: [] },
-        versi_pengajuan: null,
+        pengajuan: { petunjuk_akses: null, siap: true, alasan: [] },
+        versi_pengajuan: null, catatan_pengembalian: null,
         can: { view: true, update: true, submit: false },
         ...overrides,
     };

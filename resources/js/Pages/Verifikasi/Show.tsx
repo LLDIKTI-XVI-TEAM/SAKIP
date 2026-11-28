@@ -179,7 +179,7 @@ export default function VerifikasiShow({ pengukuran }: { pengukuran: Pengukuran 
                             <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                                 <span>Pengajuan ke-{pengukuran.nomor_pengajuan}</span>
                                 {pengukuran.jalur_pengajuan && (
-                                    <span>Jalur pengajuan: <strong className="capitalize text-ink">{pengukuran.jalur_pengajuan}</strong></span>
+                                    <span>Jalur pengajuan: <strong className="text-ink">{pengukuran.jalur_pengajuan === 'pic' ? 'PIC' : pengukuran.jalur_pengajuan === 'perencanaan' ? 'Perencanaan' : 'Belum diajukan'}</strong></span>
                                 )}
                             </p>
                         </div>
@@ -205,7 +205,7 @@ export default function VerifikasiShow({ pengukuran }: { pengukuran: Pengukuran 
                         )}
                         {(pengukuran.self_approval || pengukuran.reviu_terlambat) && (
                             <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
-                                {pengukuran.self_approval && <span className="font-medium text-info-dark">Tindakan oleh pengaju tercatat sesuai kewenangan Perencanaan</span>}
+                                {pengukuran.self_approval && <span className="font-medium text-info-dark">Persetujuan sendiri (jalur Perencanaan)</span>}
                                 {pengukuran.reviu_terlambat && <span className="font-medium text-warning-dark">Reviu terlambat</span>}
                             </div>
                         )}

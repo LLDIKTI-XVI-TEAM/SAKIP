@@ -46,13 +46,23 @@ const rencanaAksi: ReviewRencanaAksi = {
     anggaran_kegiatan: { total: '1500000', belum_diisi: 1, per_periode: { 'p-1': { total: '1500000', belum_diisi: 1 } } },
     bukti_dukungs: [{ id: 'bukti-1', mode: 'file', nama_asli: 'versi-dua.pdf', tautan: null, isi_teks: null, download_url: '/rencana-aksi/ra-1/versi/versi-2/bukti/bukti-1/unduh' }],
     can: { verifikasi: true, kembalikan: true, sahkan: false, buka_kembali: false, evidence: true, kegiatan: true }, businessErrors: { verifikasi: [], kembalikan: [], sahkan: [], buka_kembali: [] }, pengesahan: null,
-    dibuka_kembali: false,
+    dibuka_kembali: false, catatan_pengembalian: null, catatan_pengembalian_diperlukan: false,
     histori: [{ id: 'versi-1', nomor: 1, diajukan_at: '2026-09-01T01:00:00Z', jalur_pengajuan: 'pic' }, { id: 'versi-2', nomor: 2, diajukan_at: '2026-10-01T01:00:00Z', jalur_pengajuan: 'pic' }], pagination,
 };
 const renderReview = (override: Partial<ReviewRencanaAksi> = {}) => render(<Review rencanaAksi={{ ...rencanaAksi, ...override }} />);
 const page = (props: Record<string, unknown> = {}): Page => ({ component: 'RencanaAksi/Review', url: '/rencana-aksi/ra-1/review', version: null, clearHistory: false, encryptHistory: false, rescuedProps: [], rememberedState: {}, flash: {}, props: { errors: {}, ...props } });
 
 describe('Review Rencana Aksi', () => {
+    it('memuat arahan versi sebelumnya dan membedakan buka kembali serta catatan yang tidak tersedia', () => {
+        const { rerender } = renderReview({ catatan_pengembalian_diperlukan: true, catatan_pengembalian: {
+            jenis: 'buka_kembali', alasan: 'Sesuaikan target.\nJelaskan perubahan.', pengembali: 'Perencanaan uji', waktu: '2026-09-20T01:00:00Z', nomor_versi: 1,
+        } });
+        expect(screen.getByRole('heading', { name: 'Alasan dibuka kembali' })).toBeTruthy();
+        expect(screen.getByText(/Versi pengajuan 1 · Perencanaan uji/)).toBeTruthy();
+        expect(screen.getByText(/Sesuaikan target/).className).toContain('whitespace-pre-wrap');
+        rerender(<Review rencanaAksi={{ ...rencanaAksi, catatan_pengembalian_diperlukan: true, catatan_pengembalian: null }} />);
+        expect(screen.getByText('Catatan pengembalian tidak tersedia')).toBeTruthy();
+    });
     it('menampilkan keterangan target dan komponen serta menjelaskan berkas yang tidak dapat diunduh', () => {
         renderReview({
             target_periode: [{ ...rencanaAksi.target_periode[0], keterangan: 'Penjelasan target manual.', komponen: [{ komponen_id: 'k-1', kode: 'n', label: 'Pembilang', nilai: '1', keterangan: 'Penjelasan komponen beku.' }] }],
@@ -155,7 +165,7 @@ describe('Review Rencana Aksi', () => {
         renderReview({ status_alur: 'disahkan', can: { verifikasi: false, kembalikan: false, sahkan: false, buka_kembali: false, evidence: true, kegiatan: true },
             pengesahan: { oleh: 'Perencana Pengesah', pada: '2026-10-12T05:00:00Z', self_approval: true } });
         expect(screen.getByText(/Disahkan oleh Perencana Pengesah/)).toBeTruthy();
-        expect(screen.getByText(/self-approval/)).toBeTruthy();
+        expect(screen.getByText('Persetujuan sendiri (jalur Perencanaan)')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Sahkan' })).toBeNull();
     });
 

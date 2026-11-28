@@ -16,6 +16,7 @@ use App\Models\RencanaAksiTarget;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\Authorization\PermissionResolver;
+use App\Services\RencanaAksi\CatatanPengembalian;
 use App\Services\RencanaAksi\JendelaTulisRencanaAksi;
 use App\Services\RencanaAksi\KesiapanPengajuan;
 use App\Services\RencanaAksi\KonteksBekuRencanaAksi;
@@ -135,7 +136,7 @@ class IndexRencanaAksi
             // Hanya kolom ringkas; jsonb `snapshot` versi tidak dibutuhkan halaman.
             $versiPengajuan = $segel->latestVersion()
                 ->leftJoin('users', 'users.id', '=', 'rencana_aksi_versi.diajukan_by')
-                ->first(['rencana_aksi_versi.nomor', 'rencana_aksi_versi.diajukan_at', 'rencana_aksi_versi.jalur_pengajuan', 'users.nama as diajukan_oleh']);
+                ->first(['rencana_aksi_versi.id', 'rencana_aksi_versi.nomor', 'rencana_aksi_versi.diajukan_at', 'rencana_aksi_versi.jalur_pengajuan', 'users.nama as diajukan_oleh']);
             $jalurPengecualian = in_array($segel->status_alur, RencanaAksi::STATUS_DAPAT_DISUNTING, true)
                 ? $jalurPerencanaan
                 : $versiPengajuan?->jalur_pengajuan === 'perencanaan';
@@ -244,7 +245,11 @@ class IndexRencanaAksi
                 'koreksi' => $koreksi,
                 'deviasi_pk' => DeviasiTargetPk::props($deviasiBeku, $segel->alasan_deviasi_pk, $barisBeku === [] ? null : $barisBeku[array_key_last($barisBeku)]['periode_id']),
                 // Teks alasan berasal dari server; React hanya menampilkannya.
-                'pengajuan' => ['siap' => $alasanPengajuan === [], 'alasan' => $alasanPengajuan, 'dikecualikan' => $dikecualikan],
+                'pengajuan' => ['siap' => $alasanPengajuan === [], 'alasan' => $alasanPengajuan, 'dikecualikan' => $dikecualikan,
+                    'petunjuk_akses' => $this->resolver->allows($actor, PermissionCodes::RENCANA_AKSI_AJUKAN, $unitId) ? null
+                        : 'Hubungi pengelola akses untuk memeriksa kewenangan pengajuan Anda.'],
+                'catatan_pengembalian' => $segel->status_alur === RencanaAksi::STATUS_DIKEMBALIKAN
+                    ? app(CatatanPengembalian::class)->baca($segel, $versiPengajuan) : null,
                 'versi_pengajuan' => $versiPengajuan === null ? null : [
                     'nomor' => (int) $versiPengajuan->nomor,
                     'diajukan_oleh' => $versiPengajuan->getAttribute('diajukan_oleh'),
