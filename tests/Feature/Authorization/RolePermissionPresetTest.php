@@ -44,12 +44,20 @@ class RolePermissionPresetTest extends TestCase
         $this->assertNull($audit->actor_id);
         $this->assertNull($audit->operator_reference);
         $this->assertNotEmpty($audit->runtime_identity);
-        $this->assertStringContainsString('q51-2026-10-16', $audit->alasan);
+        $this->assertStringContainsString('katalog-izin-2026-11-29', $audit->alasan);
         $before = $this->snapshot();
         $this->travel(10)->minutes();
         $this->seed(PermissionCatalogSeeder::class);
         $this->seed(RegulasiPermissionSeeder::class);
         $this->assertSame($before, $this->snapshot());
+    }
+
+    public function test_release_gives_every_active_permission_a_description(): void
+    {
+        $this->seed(AccessCatalogSeeder::class);
+
+        // Detektor: kode katalog baru tanpa keterangan muncul di daftar ini.
+        $this->assertSame([], Permission::where('aktif', true)->orderBy('kode')->get()->filter(fn (Permission $izin): bool => blank($izin->keterangan))->pluck('kode')->all());
     }
 
     public function test_release_corrects_drift_and_metadata_preserving_existing_identity_and_inactive_permission(): void
@@ -75,9 +83,11 @@ class RolePermissionPresetTest extends TestCase
         $this->assertDatabaseHas('permissions', ['kode' => 'rencana_aksi:read', 'butuh_scope' => 'global', 'keterangan' => 'Membaca rencana aksi sesuai izin efektif dan aturan akses data.']);
         $this->assertDatabaseHas('permissions', ['kode' => 'kegiatan:read', 'keterangan' => 'Membaca kegiatan sesuai izin efektif dan aturan akses data.']);
         $this->assertDatabaseHas('permissions', ['kode' => 'komponen:create', 'keterangan' => 'Menambah komponen indikator']);
+        $filled = AuditLog::where('tindakan', 'permissions.ubah')->where('objek_id', Permission::where('kode', 'komponen:create')->value('id'))->orderByDesc('waktu')->firstOrFail();
+        $this->assertSame(['keterangan' => null], $filled->nilai_lama);
+        $this->assertSame(['keterangan' => 'Menambah komponen indikator'], $filled->nilai_baru);
         $this->assertDatabaseHas('permissions', ['kode' => 'komponen:read', 'keterangan' => 'Keterangan lokal']);
         $this->assertDatabaseHas('permissions', ['kode' => 'renstra:read', 'keterangan' => 'Membaca data Renstra']);
-        $this->assertDatabaseHas('permissions', ['kode' => 'sasaran:create', 'keterangan' => null]);
         $this->seed(PermissionCatalogSeeder::class);
         $audit = AuditLog::where('tindakan', 'role_permissions.ubah')->where('objek_id', $role->id)->orderByDesc('waktu')->firstOrFail();
         $this->assertSame(['akses:update', 'dashboard:read', 'jenis_berkas:read', 'kegiatan:read', 'komponen:read', 'pengukuran:read', 'regulasi:read', 'rencana_aksi:read'], $audit->nilai_lama['permissions']);
@@ -100,7 +110,7 @@ class RolePermissionPresetTest extends TestCase
         $this->assertNotContains('rekomendasi:tetapkan', $audit->nilai_lama['permissions']);
         $this->assertContains('rekomendasi:tetapkan', $audit->nilai_baru['permissions']);
         $this->assertSame([], array_values(array_diff($audit->nilai_lama['permissions'], $audit->nilai_baru['permissions'])));
-        $this->assertStringContainsString('q51-2026-10-16', $audit->alasan);
+        $this->assertStringContainsString('katalog-izin-2026-11-29', $audit->alasan);
     }
 
     public function test_partial_catalog_audits_only_new_roles_and_reports_exact_event_count(): void
