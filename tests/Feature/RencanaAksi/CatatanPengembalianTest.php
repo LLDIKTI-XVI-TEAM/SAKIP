@@ -79,6 +79,21 @@ class CatatanPengembalianTest extends TestCase
             ->where('rencanaAksi.catatan_pengembalian_diperlukan', true)->where('rencanaAksi.catatan_pengembalian.jenis', 'buka_kembali'));
     }
 
+    public function test_petunjuk_akses_hanya_untuk_pengubah_ra_tanpa_izin_ajukan(): void
+    {
+        $this->createRencanaAksiSubmission();
+        $this->rencanaAksi->update(['status_alur' => 'dikembalikan']);
+        $teks = 'Hubungi pengelola akses untuk memeriksa kewenangan pengajuan Anda.';
+        $this->actingAs($this->createUserWithRole('pimpinan'))->get('/rencana-aksi/'.$this->rencanaAksi->id)->assertOk()->assertInertia(fn ($p) => $p
+            ->where('rencanaAksi.can.submit', false)->where('rencanaAksi.pengajuan.petunjuk_akses', null));
+        $pic = $this->createPicPegawai();
+        $this->denyPermission($pic, 'rencana_aksi:ajukan', $this->unit->id);
+        $this->actingAs($pic)->get('/rencana-aksi/'.$this->rencanaAksi->id)->assertOk()->assertInertia(fn ($p) => $p
+            ->where('rencanaAksi.can.submit', false)->where('rencanaAksi.pengajuan.petunjuk_akses', $teks));
+        $this->actingAs($this->createUserWithRole('perencanaan'))->get('/rencana-aksi/'.$this->rencanaAksi->id)->assertOk()->assertInertia(fn ($p) => $p
+            ->where('rencanaAksi.pengajuan.petunjuk_akses', null));
+    }
+
     private function versiBerikutnya(RencanaAksiVersi $asal): RencanaAksiVersi
     {
         $v = $this->rencanaAksi->versions()->create([...$asal->only(['jadwal_snapshot_id', 'diajukan_by', 'jalur_pengajuan', 'dasar_izin_pengajuan', 'snapshot']),

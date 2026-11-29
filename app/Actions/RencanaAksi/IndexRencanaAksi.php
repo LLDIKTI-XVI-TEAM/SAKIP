@@ -246,8 +246,9 @@ class IndexRencanaAksi
                 'deviasi_pk' => DeviasiTargetPk::props($deviasiBeku, $segel->alasan_deviasi_pk, $barisBeku === [] ? null : $barisBeku[array_key_last($barisBeku)]['periode_id']),
                 // Teks alasan berasal dari server; React hanya menampilkannya.
                 'pengajuan' => ['siap' => $alasanPengajuan === [], 'alasan' => $alasanPengajuan, 'dikecualikan' => $dikecualikan,
-                    'petunjuk_akses' => $this->resolver->allows($actor, PermissionCodes::RENCANA_AKSI_AJUKAN, $unitId) ? null
-                        : 'Hubungi pengelola akses untuk memeriksa kewenangan pengajuan Anda.'],
+                    // Hanya untuk pengubah RA yang tidak boleh mengajukan; pembaca (mis. Pimpinan) memang tidak mengajukan.
+                    'petunjuk_akses' => $keputusanUbah->allowed && ! $this->resolver->allows($actor, PermissionCodes::RENCANA_AKSI_AJUKAN, $unitId)
+                        ? 'Hubungi pengelola akses untuk memeriksa kewenangan pengajuan Anda.' : null],
                 'catatan_pengembalian' => $segel->status_alur === RencanaAksi::STATUS_DIKEMBALIKAN
                     ? app(CatatanPengembalian::class)->baca($segel, $versiPengajuan) : null,
                 'versi_pengajuan' => $versiPengajuan === null ? null : [
