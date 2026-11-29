@@ -98,6 +98,8 @@ Keputusan ini menggantikan baseline lama yang hanya mendefinisikan lima role (`s
 
 **Keputusan 15 November 2026 (Q91)** menetapkan bahwa larangan membuat 2025 sebagai baris Jadwal/Pengukuran diverifikasi sebagai aturan pengisian data saat UAT tanpa penjaga di kode, dan bahwa basis kumulatif realisasi rasio antarperiode (Q8) adalah aturan definisi indikator, bukan validasi sistem.
 
+**Keputusan 29 November 2026 (Q92)** menetapkan bahwa pengajuan pengukuran dan Rencana Aksi membekukan sasaran strategis dari master saat pengajuan, bahwa pengajuan pengukuran juga membekukan anggaran setiap kegiatan yang diklaim dan penanda kegiatan bersama yang dihitung saat itu, dan bahwa versi yang terbentuk sebelum Q92 tetap ditulis "Tidak tercatat pada versi ini" tanpa backfill.
+
 Prinsip penyelarasan yang tetap berlaku:
 
 - Q4 mengikuti perubahan PM pada `d04ae5e`. Klarifikasi langsung pengguna menetapkan pengingat **hanya H-7, H-3, H-1**; scheduler yang berjalan harian tidak berarti pesan dikirim setiap hari.
@@ -2795,6 +2797,21 @@ Traceability: Q46 §46.1 butir 3 dan catatan Q32.8 di dokumen ini; PRD §12.6 da
 2. **Basis kumulatif rasio antarperiode (K14).** Ketentuan bahwa realisasi memakai basis waktu/populasi yang sebanding dengan target kumulatif (Q8; US/ISS-07.01 AC-6) adalah aturan definisi indikator yang disusun Perencanaan, bukan validasi sistem. Yang ditegakkan sistem hanya larangan menjumlahkan persentase antarperiode.
 
 Traceability: Q8, Q32.7, US/ISS-03.05, US/ISS-07.01 AC-6, ISS-15.01. Status implementasi: tidak ada perubahan kode. Butir 1 belum diverifikasi karena UAT ISS-15.01 belum berjalan; butir 2 dibuktikan sebatas bagian yang ditegakkan sistem oleh `CanonicalPengukuranTest::test_rasio_antarperiode_tidak_menjumlah_persen`. Status keputusan: keputusan PM 15 November 2026.
+
+---
+
+# Keputusan Q92: Sasaran, Anggaran, dan Kegiatan Bersama pada Snapshot Pengajuan
+
+**Keputusan PM: 29 November 2026 (WITA)** oleh `Diyoncrz18` atas K1-K4 [issue #279](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/279), menindaklanjuti [K4 #177](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/177#issuecomment-6438390296) butir 3 dan [K7 #179](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/179#issuecomment-6476048514).
+
+Rekap kinerja dan ekspornya (ISS-10.03) hanya membaca versi yang disahkan dan tidak mengisi kekosongan dari master atau dari Rencana Aksi hidup (K4 #177). Producer snapshot pengajuan belum menyimpan sasaran, anggaran kegiatan, dan penanda kegiatan bersama, sehingga setiap versi baru tampil "Tidak tercatat pada versi ini". Karena versi imutabel, kekurangan ini harus ditutup sebelum jendela pengisian TW IV 2026 dibuka.
+
+1. **Sumber sasaran (K1, opsi A).** Pengajuan pengukuran (`pengukuran_versi.snapshot.sasaran`) dan pengajuan Rencana Aksi (`rencana_aksi_versi.snapshot.sasaran`) membekukan `{id, kode, deskripsi}` sasaran strategis indikator dari master pada saat pengajuan. Perubahan master sesudahnya tidak mengubah versi. `jadwal_snapshot` tidak ditambah kolom sasaran dan tidak ada migrasi.
+2. **Anggaran dan kegiatan bersama (K2).** Setiap klaim yang dibekukan pada `pengukuran_versi.snapshot.klaim` memuat `kegiatan.anggaran` (string rupiah bulat atau `null`; kunci selalu ditulis agar "belum diisi" dapat dibedakan dari "tidak tercatat") dan `kegiatan_bersama` (boolean). Penanda kegiatan bersama dihitung saat pengajuan dengan definisi yang sama dengan halaman Rencana Aksi (kegiatan yang diklaim lebih dari satu IKU dari seluruh sumber klaim, Q42 §42.2 butir 4), lalu dibekukan dan tidak dihitung ulang.
+3. **Versi lama (K3).** Versi yang terbentuk sebelum Q92 tidak memiliki kunci tersebut dan tetap ditulis "Tidak tercatat pada versi ini" pada rekap dan ekspor. Tidak ada backfill, karena trigger imutabel menolak perubahan versi. Angka lengkap untuk periode yang sudah disahkan hanya dapat diperoleh lewat buka-kembali lalu pengajuan ulang (versi baru), sebagai keputusan operasional.
+4. **Pencatatan (K4).** K1-K3 dicatat sebagai Q92 dan bentuk kuncinya dicatat di Data Model §2.20a dan §2.34 sebelum producer diubah (Data Model §2.34).
+
+Traceability: issue #279; K4 #177; K7 #179; Q42 §42.2 butir 4 dan 6; Data Model §2.20a, §2.26, §2.34; Acuan Keluaran Excel A3, A12, B2; US/ISS-05.03, US/ISS-07.03, US/ISS-10.02, US/ISS-10.03, US/ISS-10.05. Status implementasi: producer `SubmitPengukuran` dan `AjukanRencanaAksi` diperbarui melalui issue #279; pembaca rekap dan ekspor tidak berubah. Bukti otomatis berada pada `SnapshotPengajuanKonteksTest` dan `RencanaAksiSnapshotSasaranTest`. Status keputusan: keputusan PM 29 November 2026.
 
 ---
 
