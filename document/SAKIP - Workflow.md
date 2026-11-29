@@ -2443,14 +2443,12 @@ flowchart TD
     M --> N[Unggahan tetap dapat dilakukan\nwalau jadwal sudah ditutup - Q48]
 ```
 
-## Penyelarasan UX issue #283 — keputusan 29 November 2026
+## Penyelarasan UX issue #283 (Q93, Q94)
 
-Keputusan pengguna pada analisis #283 memperjelas presentasi, tanpa mengubah permission, transisi, snapshot, atau gerbang bisnis:
+Perapian presentasi hasil uji end-to-end 28 November 2026 ([issue #283](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/283)). Tidak mengubah permission, transisi, snapshot, maupun gerbang bisnis.
 
-- Default halaman Rekomendasi, Rekap, dan Dokumen Resmi mendahulukan jadwal aktif dengan jendela pengisian terbuka pada tanggal bisnis Asia/Makassar; bila beberapa tahun terbuka, tahun terbaru dipilih. Jika tidak ada, pilih tahun kalender berjalan, lalu tahun lampau terdekat, lalu tahun mendatang terdekat. Jadwal draf tidak dipilih. Filter eksplisit tervalidasi tetap didahulukan.
-- Rekomendasi dan Dokumen Resmi jenis Triwulan memilih periode berjendela terbuka, lalu periode terakhir yang mulai, lalu periode pertama jika semuanya belum mulai. Kondisi terakhir diberi petunjuk belum dibuka. Jadwal tanpa periode menampilkan keadaan kosong. Rekap tetap seluruh periode efektif; RA tahunan tidak memerlukan pilihan periode. Pemilihan konteks baca tidak memberikan izin mengisi.
-- Pilihan periode mengikuti jadwal yang sedang dipilih pada Rekap dan Dokumen Resmi, sebelum sekali Terapkan. Ekspor/unggah tetap memakai konteks server yang telah diterapkan.
-- Istilah penanda F2 adalah **Persetujuan sendiri (jalur Perencanaan)**, mencakup verifikasi maupun pengesahan oleh pengaju. Makna flag dan audit tetap mengikuti §20.
-- Q-PM1 disetujui sebagai catatan pengembalian RA. PIC melihat catatan tindakan yang menyebabkan status Dikembalikan saat ini. Reviu pengajuan ulang terbaru memakai catatan pendahulunya sebagai konteks perbaikan; versi historis memakai catatan yang terkait langsung dengan versi itu, tidak mengambil catatan versi lain. Pengembalian dan buka-kembali dibedakan labelnya. Alasan, nama pengembali, waktu, dan nomor versi asal ditampilkan sesuai hak baca RA/versi. Jika catatan yang diperlukan tidak tersedia, UI menyatakannya tanpa menebak dari notifikasi. Backend memproyeksikan audit berhasil yang cocok dengan objek dan versi; tidak membuka akses audit umum atau menulis ulang snapshot immutable.
+- **Bawaan jadwal dan periode (Q94).** Rekomendasi, Rekap, dan Dokumen Resmi memakai aturan bawaan Q94 bila filter kosong. Pada Rekap dan Dokumen Resmi, pilihan periode mengikuti jadwal yang sedang dipilih sebelum sekali Terapkan; ekspor dan unggah memakai konteks yang sudah diterapkan.
+- **Penanda F2.** Istilah penanda adalah **Persetujuan sendiri (jalur Perencanaan)**, mencakup verifikasi maupun pengesahan oleh pengaju. Makna flag dan audit tetap mengikuti §20.
+- **Catatan pengembalian Rencana Aksi (Q93).** Halaman kerja Rencana Aksi dan reviu menampilkan catatan pengembalian atau alasan dibuka kembali yang terikat versi pengajuan, sesuai hak baca Rencana Aksi, tanpa izin audit umum.
 
-Traceability: PRD §12/§14/§18/§22/§24; Plan 1.16, 1.21, 4.5, 6.7, 8.1/8.3/8.5, 11.3, 13.4. Status verifikasi dicatat pada User Issues; keputusan ini bukan bukti UAT atau deployment.
+Traceability: Keputusan Penyelarasan Q93 dan Q94; PRD §12, §14, §18, §22, §24; Plan 1.16, 1.21, 4.5, 6.7, 8.1, 8.3, 8.5, 11.3, 13.4.
