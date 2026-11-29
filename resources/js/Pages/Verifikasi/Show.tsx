@@ -179,7 +179,7 @@ export default function VerifikasiShow({ pengukuran }: { pengukuran: Pengukuran 
                             <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                                 <span>Pengajuan ke-{pengukuran.nomor_pengajuan}</span>
                                 {pengukuran.jalur_pengajuan && (
-                                    <span>Jalur pengajuan: <strong className="text-ink">{pengukuran.jalur_pengajuan === 'pic' ? 'PIC' : pengukuran.jalur_pengajuan === 'perencanaan' ? 'Perencanaan' : 'Belum diajukan'}</strong></span>
+                                    <span>Jalur pengajuan: <strong className="text-ink">{labelJalur(pengukuran.jalur_pengajuan)}</strong></span>
                                 )}
                             </p>
                         </div>
