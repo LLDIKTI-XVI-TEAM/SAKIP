@@ -549,6 +549,8 @@ kegiatan:update
 
 > **Status implementasi, audit traceability gelombang 3 (2026-11-14):** centang menunjukkan bukti test otomatis di `development` `eadfabf2`, bukan persetujuan QA/UAT, merge, atau deployment. Test: AC-7 `UserStatusMigrationTest::test_status_cutover_preserves_identity_relations_and_history_in_both_directions` (baris audit `pengguna.aktivasi` lama tetap identik setelah migrasi naik dan turun) dan `AccessFoundationTest::test_database_rejects_raw_update_and_delete_of_final_audit_records`. AC-5 tetap terbuka: pengalihan `/auth/pending` ke dashboard untuk akun aktif berperan ada di kode (`PendingAccount`), tetapi belum ada test yang menetapkan peran lalu membuka "Periksa status".
 
+> **Penyelarasan GitHub Issue #280 (2026-11-29, branch `fix/halaman-403-indonesia`):** melengkapi **AC-2** di atas agar selaras dengan Workflow §21.1, permintaan `GET` non-JSON dari akun aktif tanpa peran resmi aktif pada rute ber-`active` diarahkan ke `auth.pending` ("Menunggu penetapan peran"), sementara seluruh `can.*` tetap `false`, permintaan JSON/API `GET` tanpa peran tetap ditolak `403`, dan mutasi non-safe (`POST`/`PUT`/`PATCH`/`DELETE`) tetap ditolak `403` melalui Policy/Action agar audit penolakan tetap tercatat. Status masih berupa implementasi + verifikasi test otomatis lokal (belum di-merge, belum UAT, dan belum di-deploy).
+
 #### Acceptance Criteria
 
 - [x] **AC-1:** login SSO pertama membuat user `aktif` tanpa role, audit `pengguna.terdaftar` mencatat `status: aktif`, dan pengguna diarahkan ke "Menunggu penetapan peran".

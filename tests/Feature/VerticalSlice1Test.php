@@ -294,7 +294,7 @@ class VerticalSlice1Test extends TestCase
         $this->actingAs($this->userWithRole('pegawai'))->get(route('pengukuran.bukti', ['id' => $this->pengukuran->id, 'buktiId' => $bukti->id]))->assertForbidden();
         // Grant dan penugasan yang tersisa tidak membuka fallback berkas setelah role dicabut.
         DB::table('user_roles')->where('user_id', $pic->id)->delete();
-        $this->actingAs($pic)->get(route('pengukuran.bukti', ['id' => $this->pengukuran->id, 'buktiId' => $bukti->id]))->assertForbidden();
+        $this->actingAs($pic)->get(route('pengukuran.bukti', ['id' => $this->pengukuran->id, 'buktiId' => $bukti->id]))->assertRedirect(route('auth.pending'));
     }
 
     public function test_resubmission_preserves_previous_version_and_audit(): void

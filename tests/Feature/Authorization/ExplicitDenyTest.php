@@ -379,16 +379,18 @@ class ExplicitDenyTest extends TestCase
         $deny = $this->create();
         $paths = ['/akses/deny', '/akses/deny/opsi/pengguna', '/akses/deny/opsi/unit', '/akses/deny/opsi/izin'];
         $this->get('/akses/deny')->assertRedirect('/login');
-        foreach (['missing', 'denied', 'inactive'] as $state) {
+        foreach (['no_role', 'missing', 'denied', 'inactive'] as $state) {
             $operator = User::factory()->create(['status' => $state !== 'inactive' ? 'aktif' : 'nonaktif']);
-            if ($state === 'denied') {
+            if ($state === 'missing') {
+                $this->giveRole($operator, 'pegawai', Permission::where('kode', 'dashboard:read')->sole());
+            } elseif ($state === 'denied') {
                 $this->giveRole($operator, 'admin', Permission::where('kode', 'akses:update')->sole());
                 UserPermissionDeny::create(['user_id' => $operator->id, 'permission_id' => Permission::where('kode', 'akses:update')->value('id'), 'alasan' => 'Deny operator', 'ditetapkan_oleh' => $this->actor->id]);
             }
             $this->actingAs($operator);
             foreach ($paths as $path) {
                 $response = $this->get($path);
-                $state === 'inactive' ? $response->assertRedirect('/auth/pending') : $response->assertForbidden();
+                in_array($state, ['no_role', 'inactive'], true) ? $response->assertRedirect('/auth/pending') : $response->assertForbidden();
             }
             foreach (['/akses/deny', '/akses/deny/'.$deny->id.'/cabut'] as $path) {
                 $response = $this->post($path, $this->payload());

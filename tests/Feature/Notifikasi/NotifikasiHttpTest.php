@@ -118,7 +118,7 @@ class NotifikasiHttpTest extends TestCase
         $tanpaPeran = User::factory()->create(['status' => 'aktif']);
         $id = $this->item($tanpaPeran, 'Item lama');
         $this->actingAs($tanpaPeran)->get('/auth/pending')->assertOk()->assertInertia(fn (Assert $page) => $page->where('notifikasi_belum_dibaca', null));
-        $this->get('/notifikasi')->assertForbidden();
+        $this->get('/notifikasi')->assertRedirect('/auth/pending');
         $this->post("/notifikasi/{$id}/buka")->assertForbidden();
         $this->assertNull($this->readAt($id));
 
