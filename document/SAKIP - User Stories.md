@@ -1531,6 +1531,8 @@ Catatan tindak lanjut review (18 Oktober 2026): tautan Kelola klaim ditahan saat
 
 > **Status implementasi, audit traceability gelombang 3 (2026-11-14):** AC-6 memiliki bukti test; rincian test dan batas bukti tercatat pada [ISS-06.08](SAKIP%20-%20User%20Issues.md#iss-0608--feature-anggaran-kegiatan-rab-persyaratan-tahap-perencanaan-kegiatan-dan-penjumlahan-anggaran). Centang bukan persetujuan QA/UAT atau deployment.
 
+> **Perbaikan bug issue #282 butir A (2026-11-29):** daftar kegiatan pada penolakan dan kesiapan pengajuan (AC-4) menyebut periode kegiatan; rincian bukti pada ISS-06.08. Belum merge dan belum UAT; butir B menunggu keputusan PM.
+
 | Field | Detail |
 |---|---|
 | **ID** | `US-06.08` |
