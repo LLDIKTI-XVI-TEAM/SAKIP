@@ -158,7 +158,8 @@ export interface RencanaAksiShow {
 
 /** Kesiapan pengajuan dari evaluator server; `alasan` adalah teks server dan hanya ditampilkan. */
 export interface RencanaAksiPengajuan {
-    petunjuk_akses: string | null;
+    /** Server hanya mengisinya untuk pengubah RA tanpa izin ajukan; opsional agar payload lama tetap sah. */
+    petunjuk_akses?: string | null;
     siap: boolean;
     alasan: string[];
 }
