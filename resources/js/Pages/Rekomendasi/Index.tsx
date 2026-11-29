@@ -37,7 +37,7 @@ interface PilihanJadwal {
     tahun: number;
     status: 'aktif' | 'ditutup';
     periode_default_id: string;
-    periode: { id: string; nama_periode: string; belum_dibuka: boolean }[];
+    periode: { id: string; nama: string; belum_dibuka: boolean }[];
 }
 
 interface RekomendasiIndexProps {
@@ -123,7 +123,7 @@ function FilterPeriode({ pilihan, filters, errors }: { pilihan: PilihanJadwal[];
             <div className="w-48">
                 <Select label="Periode" error={errors.periode_id} value={periodeId} onChange={(event) => setPeriodeId(event.target.value)}
                     helperText={pilihan.find((item) => item.id === jadwalId)?.periode.find((p) => p.id === periodeId)?.belum_dibuka ? 'Jendela pengisian periode ini belum dibuka.' : undefined}
-                    options={(pilihan.find((item) => item.id === jadwalId)?.periode ?? []).map((item) => ({ value: item.id, label: item.nama_periode }))} />
+                    options={(pilihan.find((item) => item.id === jadwalId)?.periode ?? []).map((item) => ({ value: item.id, label: item.nama }))} />
             </div>
             <div className="mt-[1.625rem]">
                 <Button type="submit" disabled={!jadwalId || !periodeId}>Tampilkan</Button>
@@ -143,7 +143,7 @@ export default function RekomendasiIndex({ pilihan_jadwal, filters, persetujuan_
             <Head title="Rekomendasi Pimpinan" />
 
             <p className="mb-4 text-sm text-muted">
-                {periode && jadwal ? `${periode.nama_periode} ${jadwal.tahun} · ` : ''}Hanya rekomendasi yang disetujui yang tampil pada pengukuran periode berikutnya.
+                {periode && jadwal ? `${periode.nama} ${jadwal.tahun} · ` : ''}Hanya rekomendasi yang disetujui yang tampil pada pengukuran periode berikutnya.
             </p>
 
             <Card>
