@@ -58,10 +58,14 @@ describe('Review Rencana Aksi', () => {
             jenis: 'buka_kembali', alasan: 'Sesuaikan target.\nJelaskan perubahan.', pengembali: 'Perencanaan uji', waktu: '2026-09-20T01:00:00Z', nomor_versi: 1,
         } });
         expect(screen.getByRole('heading', { name: 'Alasan dibuka kembali' })).toBeTruthy();
+        // Pola pemberitahuan pengukuran: note dinamai judul yang terlihat, ikon dekoratif.
+        const catatan = screen.getByRole('note', { name: 'Alasan dibuka kembali' });
+        expect(catatan.className).toContain('px-4 py-3');
+        expect(catatan.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
         expect(screen.getByText(/Versi pengajuan 1 · Perencanaan uji/)).toBeTruthy();
         expect(screen.getByText(/Sesuaikan target/).className).toContain('whitespace-pre-wrap');
         rerender(<Review rencanaAksi={{ ...rencanaAksi, catatan_pengembalian_diperlukan: true, catatan_pengembalian: null }} />);
-        expect(screen.getByText('Catatan pengembalian tidak tersedia')).toBeTruthy();
+        expect(screen.getByRole('note', { name: 'Catatan pengembalian tidak tersedia' })).toBeTruthy();
     });
     it('menampilkan keterangan target dan komponen serta menjelaskan berkas yang tidak dapat diunduh', () => {
         renderReview({
