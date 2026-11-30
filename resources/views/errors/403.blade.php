@@ -27,7 +27,8 @@
                 'access denied',
             ], true);
         $displayMessage = $isDefaultOrEmpty ? 'Anda tidak memiliki akses ke halaman ini.' : $rawMessage;
-        $surelBantuan = app(\App\Services\Pengaturan\PengaturanService::class)->get('instansi.surel', 'lldikti16@kemdikbud.go.id');
+        $rawSurel = app(\App\Services\Pengaturan\PengaturanService::class)->get('instansi.surel', 'lldikti16@kemdikbud.go.id');
+        $surelBantuan = is_string($rawSurel) && trim($rawSurel) !== '' ? trim($rawSurel) : 'lldikti16@kemdikbud.go.id';
     @endphp
 
     <main class="flex min-h-screen items-center justify-center p-4 sm:p-8">

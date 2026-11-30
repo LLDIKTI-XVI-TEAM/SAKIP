@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Actions\Auth\ProvisionKeycloakUser;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\Pengaturan;
 use App\Models\Renstra;
 use App\Models\Role;
 use App\Models\Unit;
@@ -11,6 +12,7 @@ use App\Models\User;
 use Database\Seeders\AccessCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -366,5 +368,20 @@ class EnsureUserIsActiveAndAccessDeniedTest extends TestCase
 
         $this->assertStringContainsString('403 - Akses Ditolak', $viewCustom);
         $this->assertStringContainsString($customMessage, $viewCustom);
+
+        foreach ([null, '', '   '] as $emptyEmail) {
+            Pengaturan::updateOrCreate(
+                ['kunci' => 'instansi.surel'],
+                ['nilai' => $emptyEmail, 'tipe' => 'string', 'grup' => 'instansi']
+            );
+            Cache::flush();
+
+            $viewFallbackEmail = view('errors.403', [
+                'exception' => new HttpException(403, 'This action is unauthorized.'),
+            ])->render();
+
+            $this->assertStringContainsString('mailto:lldikti16@kemdikbud.go.id?subject=Bantuan%20Akses%20SAKIP', $viewFallbackEmail);
+            $this->assertStringNotContainsString('mailto:?subject=', $viewFallbackEmail);
+        }
     }
 }

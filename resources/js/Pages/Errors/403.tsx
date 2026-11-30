@@ -42,6 +42,7 @@ function resolveSupportEmail(rawEmail: unknown): string {
 export default function Error403({ status = 403, message }: Error403Props) {
     const { props } = usePage<SharedPageProps>();
     const isAuthenticated = Boolean(props?.auth?.user);
+    const canDashboard = isAuthenticated && Boolean(props?.auth?.can?.dashboard);
     const contactEmail = resolveSupportEmail(props?.pengaturan?.['instansi.surel']);
     const displayMessage = normalizeForbiddenMessage(message);
 
@@ -71,12 +72,14 @@ export default function Error403({ status = 403, message }: Error403Props) {
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Link
-                    href="/dashboard"
-                    className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-                >
-                    Kembali ke Dashboard
-                </Link>
+                {canDashboard && (
+                    <Link
+                        href="/dashboard"
+                        className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                    >
+                        Kembali ke Dashboard
+                    </Link>
+                )}
                 <button
                     type="button"
                     onClick={() => {
@@ -84,7 +87,11 @@ export default function Error403({ status = 403, message }: Error403Props) {
                             window.history.back();
                         }
                     }}
-                    className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink shadow-xs transition-colors hover:bg-soft focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                    className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${
+                        canDashboard
+                            ? 'border border-border bg-surface text-ink hover:bg-soft'
+                            : 'bg-primary text-on-primary hover:bg-primary/90'
+                    }`}
                 >
                     Kembali ke Halaman Sebelumnya
                 </button>

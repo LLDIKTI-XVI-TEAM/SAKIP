@@ -52,6 +52,7 @@ afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
     pageState.props.auth.user = null;
+    pageState.props.auth.can.dashboard = true;
     pageState.props.pengaturan['instansi.surel'] = DEFAULT_EMAIL;
 });
 
@@ -103,8 +104,9 @@ describe('Komponen Halaman 403', () => {
         expect(screen.getByText(DEFAULT_EMAIL)).toBeTruthy();
     });
 
-    it('menggunakan AuthShell saat pengguna guest (auth.user bernilai null) dan menampilkan pesan Policy spesifik', () => {
+    it('menggunakan AuthShell saat pengguna guest (auth.user bernilai null) dan menyembunyikan tautan Dashboard', () => {
         pageState.props.auth.user = null;
+        pageState.props.auth.can.dashboard = false;
 
         render(<Error403 message="Akses khusus administrator." />);
 
@@ -114,7 +116,26 @@ describe('Komponen Halaman 403', () => {
         const statusBadge = screen.getByText('403').closest('span.inline-flex');
         expect(statusBadge?.className).toContain('text-danger-dark');
 
-        expect(screen.getByRole('link', { name: 'Kembali ke Dashboard' }).getAttribute('href')).toBe('/dashboard');
+        expect(screen.queryByRole('link', { name: 'Kembali ke Dashboard' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Kembali ke Halaman Sebelumnya' })).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Bantuan Pengelola Akses SAKIP' }).getAttribute('href')).toContain(
+            `mailto:${DEFAULT_EMAIL}`
+        );
+    });
+
+    it('menyembunyikan tautan Dashboard saat pengguna terautentikasi memiliki auth.can.dashboard bernilai false', () => {
+        pageState.props.auth.user = {
+            id: 'user-no-dash',
+            nama: 'Pegawai Terbatas',
+            email: 'terbatas@lldikti16.test',
+            status: 'aktif',
+            role: 'pegawai',
+        };
+        pageState.props.auth.can.dashboard = false;
+
+        render(<Error403 />);
+
+        expect(screen.queryByRole('link', { name: 'Kembali ke Dashboard' })).toBeNull();
         expect(screen.getByRole('button', { name: 'Kembali ke Halaman Sebelumnya' })).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Bantuan Pengelola Akses SAKIP' }).getAttribute('href')).toContain(
             `mailto:${DEFAULT_EMAIL}`
@@ -129,6 +150,7 @@ describe('Komponen Halaman 403', () => {
             status: 'aktif',
             role: 'pegawai',
         };
+        pageState.props.auth.can.dashboard = true;
 
         pageState.props.pengaturan['instansi.surel'] = null;
         render(<Error403 />);
@@ -140,13 +162,15 @@ describe('Komponen Halaman 403', () => {
 
         cleanup();
         pageState.props.auth.user = null;
+        pageState.props.auth.can.dashboard = false;
         pageState.props.pengaturan['instansi.surel'] = '';
         render(<Error403 />);
 
         helpLink = screen.getByRole('link', { name: 'Bantuan Pengelola Akses SAKIP' });
         expect(helpLink.getAttribute('href')).toContain('mailto:lldikti16@kemdikbud.go.id');
         expect(screen.getByText('lldikti16@kemdikbud.go.id')).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'Kembali ke Dashboard' })).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Kembali ke Dashboard' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Kembali ke Halaman Sebelumnya' })).toBeTruthy();
     });
 
     it('menormalkan pesan bawaan berbahasa Inggris dan mempertahankan pesan Policy spesifik', () => {
