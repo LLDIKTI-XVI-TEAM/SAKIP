@@ -3019,3 +3019,9 @@ Matriks memuat seluruh 89 User Story per 24 Oktober 2026, termasuk US-11.06 yang
 ---
 
 **Catatan baseline Q32:** keputusan role/PIC, eligibility PJ, onboarding, logout, penggunaan 2026, dan formula IKU sudah final. Dependency terbuka yang tersisa terutama tanggal penerimaan/go-live, provider/owner operasional, notifikasi, infrastruktur, data penetapan awal 2026, dan contoh keluaran Excel UAT.
+
+## Penyelarasan UX lintas story: GitHub #283
+
+Perbaikan UX lintas story dari issue #283 mengikuti addendum **Penyelarasan UX issue #283** pada Workflow serta Keputusan Penyelarasan Q93 dan Q94: default konteks jadwal/periode (Q94), filter sekali Terapkan, label izin PJ, keadaan awal pencarian unit, presentasi bukti terpenuhi, label PIC, penanda F2 konsisten, dan arahan bantuan akses pengajuan. Q93 menambahkan catatan pengembalian/buka-kembali pada halaman kerja RA dan reviu pengajuan ulang dengan hubungan versi yang eksplisit.
+
+Ini perbaikan/tambahan presentasi pada story existing, bukan penutupan keseluruhan AC modul. Tidak mengubah hak akses, aturan kelengkapan, transisi, atau substansi versi beku. UAT/deployment tetap terpisah.

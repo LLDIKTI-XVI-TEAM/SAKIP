@@ -2442,3 +2442,13 @@ flowchart TD
     L --> M
     M --> N[Unggahan tetap dapat dilakukan\nwalau jadwal sudah ditutup - Q48]
 ```
+
+## Penyelarasan UX issue #283 (Q93, Q94)
+
+Perapian presentasi hasil uji end-to-end 28 November 2026 ([issue #283](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/283)). Tidak mengubah permission, transisi, snapshot, maupun gerbang bisnis.
+
+- **Bawaan jadwal dan periode (Q94).** Rekomendasi, Rekap, dan Dokumen Resmi memakai aturan bawaan Q94 bila filter kosong. Pada Rekap dan Dokumen Resmi, pilihan periode mengikuti jadwal yang sedang dipilih sebelum sekali Terapkan; ekspor dan unggah memakai konteks yang sudah diterapkan.
+- **Penanda F2.** Istilah penanda adalah **Persetujuan sendiri (jalur Perencanaan)**, mencakup verifikasi maupun pengesahan oleh pengaju. Makna flag dan audit tetap mengikuti §20.
+- **Catatan pengembalian Rencana Aksi (Q93).** Halaman kerja Rencana Aksi dan reviu menampilkan catatan pengembalian atau alasan dibuka kembali yang terikat versi pengajuan, sesuai hak baca Rencana Aksi, tanpa izin audit umum.
+
+Traceability: Keputusan Penyelarasan Q93 dan Q94; PRD §12, §14, §18, §22, §24; Plan 1.16, 1.21, 4.5, 6.7, 8.1, 8.3, 8.5, 11.3, 13.4.

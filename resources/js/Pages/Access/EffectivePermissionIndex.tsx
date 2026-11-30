@@ -20,12 +20,14 @@ function UnitContextPicker({ selected, disabled, error, onChange }: {
     const [items, setItems] = useState<ExplorerUnit[]>([]);
     const [hasMore, setHasMore] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [completed, setCompleted] = useState(false);
     const [failure, setFailure] = useState("");
     useEffect(() => {
         if (search === null) return;
         const controller = new AbortController();
         let active = true;
         setLoading(true);
+        setCompleted(false);
         setFailure("");
         setItems([]);
         setHasMore(false);
@@ -35,7 +37,7 @@ function UnitContextPicker({ selected, disabled, error, onChange }: {
             .then(async (response) => {
                 if (!response.ok) throw new Error("Unit belum dapat dimuat. Coba cari kembali.");
                 const data: { items: ExplorerUnit[]; hasMore: boolean } = await response.json();
-                if (active) { setItems(data.items); setHasMore(data.hasMore); }
+                if (active) { setItems(data.items); setHasMore(data.hasMore); setCompleted(true); }
             }).catch((reason: unknown) => {
                 if (active) { setFailure(reason instanceof Error ? reason.message : "Gagal memuat unit."); setItems([]); }
             }).finally(() => { if (active) setLoading(false); });
@@ -57,8 +59,10 @@ function UnitContextPicker({ selected, disabled, error, onChange }: {
                     onChange={(event) => setQuery(event.target.value)} />
                 <Button variant="outline" type="submit" className="h-[42px]" disabled={disabled}>Cari</Button>
             </form>
-            <div className={loading || page > 1 || hasMore ? "flex flex-wrap items-center gap-2 text-xs leading-5 text-muted" : "sr-only"} aria-live="polite">
-                {loading ? <span>Memuat unit…</span> : <span className="sr-only">{items.length ? `Pilihan unit · halaman ${page}` : "Tidak ada unit yang cocok."}</span>}
+            <div className="flex flex-wrap items-center gap-2 text-xs leading-5 text-muted" aria-live="polite">
+                {loading ? <span>Memuat unit…</span> : search === null ? <span>Cari unit untuk konteks pemeriksaan</span> : completed && !failure && (
+                    <span className={items.length ? "sr-only" : undefined}>{items.length ? `Pilihan unit · halaman ${page}` : "Tidak ada unit yang cocok."}</span>
+                )}
                 {page > 1 && <Button size="sm" variant="ghost" disabled={disabled || loading} onClick={() => setPage(page - 1)}>Unit sebelumnya</Button>}
                 {hasMore && <Button size="sm" variant="ghost" disabled={disabled || loading} onClick={() => setPage(page + 1)}>Unit berikutnya</Button>}
             </div>

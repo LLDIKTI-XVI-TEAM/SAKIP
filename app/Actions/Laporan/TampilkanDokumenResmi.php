@@ -7,6 +7,7 @@ use App\Models\JadwalTahunan;
 use App\Models\PeriodeJadwal;
 use App\Models\User;
 use App\Services\Authorization\PermissionResolver;
+use App\Services\Jadwal\PilihanJadwalPelaporan;
 use App\Services\Laporan\ArsipDokumenResmi;
 use App\Services\Storage\UploadLimits;
 use Illuminate\Support\Facades\DB;
@@ -19,14 +20,15 @@ class TampilkanDokumenResmi
     public function handle(User $actor, array $filter): array
     {
         $this->arsip->izinkan($actor, 'laporan:ekspor');
-        $query = JadwalTahunan::with('renstra:id,nama')->whereIn('status', ['aktif', 'ditutup']);
+        $pemilih = app(PilihanJadwalPelaporan::class);
+        $query = JadwalTahunan::with(['renstra:id,nama', 'periode.periode'])->whereIn('status', ['aktif', 'ditutup']);
         $pilihan = (clone $query)->orderByDesc('tahun')->orderBy('id')->limit(100)->get();
-        $jadwal = ! empty($filter['jadwal_id']) ? (clone $query)->findOrFail($filter['jadwal_id']) : $pilihan->first();
+        $jadwal = ! empty($filter['jadwal_id']) ? (clone $query)->findOrFail($filter['jadwal_id']) : $pemilih->jadwal($query);
         if ($jadwal && ! $pilihan->contains('id', $jadwal->id)) {
             $pilihan->push($jadwal);
         }
         $periode = $jadwal ? PeriodeJadwal::with('periode')->where('jadwal_id', $jadwal->id)->get()->sortBy('periode.urutan')->values() : collect();
-        $selected = ! empty($filter['periode_id']) ? $periode->firstWhere('periode_id', $filter['periode_id']) : $periode->first();
+        $selected = ! empty($filter['periode_id']) ? $periode->firstWhere('periode_id', $filter['periode_id']) : $pemilih->periode($jadwal);
         abort_if(! empty($filter['periode_id']) && ! $selected, 422, 'Periode tidak termasuk jadwal terpilih.');
         $jenis = $filter['jenis'] ?? 'ra';
         $induk = $jenis === 'triwulan' ? $selected : $jadwal;
@@ -40,8 +42,9 @@ class TampilkanDokumenResmi
         $unduh = $this->arsip->dapatUnduh($actor);
 
         return ['filters' => ['jadwal_id' => $jadwal?->id ?? '', 'periode_id' => $selected?->periode_id ?? '', 'jenis' => $jenis],
-            'pilihan_jadwal' => $pilihan->map(fn ($j) => ['id' => $j->id, 'label' => $j->tahun.' · '.$j->renstra->nama])->all(),
-            'pilihan_periode' => $periode->map(fn ($p) => ['id' => $p->periode_id, 'nama' => $p->periode->nama])->all(),
+            'pilihan_jadwal' => $pilihan->map(fn ($j) => ['id' => $j->id, 'label' => $j->tahun.' · '.$j->renstra->nama,
+                'periode' => $pemilih->pilihanPeriode($j), 'periode_default_id' => $pemilih->periode($j)?->periode_id ?? ''])->all(),
+            'pilihan_periode' => $jadwal ? $pemilih->pilihanPeriode($jadwal) : [],
             'jadwal' => $jadwal?->only(['id', 'tahun', 'status']), 'periode_jadwal_id' => $selected?->id, 'arsip' => $list,
             'can' => ['unggah' => $induk !== null && $this->izin->allows($actor, 'laporan:unggah'), 'unduh' => $unduh],
             'alasan_unduh' => $unduh ? null : ArsipDokumenResmi::AKSES_DIBATASI, 'batas_kb' => UploadLimits::resolve(null, 'pdf')['ukuran_maks_kb']];

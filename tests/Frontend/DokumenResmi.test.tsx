@@ -25,7 +25,7 @@ afterEach(cleanup);
 
 function props(): DokumenResmiProps {
     return { filters: { jadwal_id: 'j1', periode_id: '', jenis: 'ra' },
-        pilihan_jadwal: [{ id: 'j1', label: '2026' }, { id: 'j2', label: '2027' }], pilihan_periode: [{ id: 'p1', nama: 'Triwulan I' }],
+        pilihan_jadwal: [{ id: 'j1', label: '2026', periode_default_id: 'p1', periode: [{ id: 'p1', nama: 'Triwulan I', belum_dibuka: false }] }, { id: 'j2', label: '2027', periode_default_id: 'p2', periode: [{ id: 'p2', nama: 'Triwulan II', belum_dibuka: true }] }], pilihan_periode: [{ id: 'p1', nama: 'Triwulan I' }],
         jadwal: { id: 'j1', tahun: 2026, status: 'ditutup' }, periode_jadwal_id: null,
         arsip: { data: [{ id: 'b1', nama_asli: 'ra-resmi.pdf', keterangan: 'RA perubahan', pengunggah: 'Pengunggah uji', waktu: '2026-10-29T08:00:00+08:00',
             menggantikan_id: null, alasan_koreksi: null, digantikan: false, url: '/laporan/dokumen-resmi/arsip/b1' }], links: [], from: 1, to: 1, total: 1 },
@@ -98,9 +98,13 @@ it('modal hanya ditutup setelah server mengonfirmasi keberhasilan tanpa flash er
     expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-it('perubahan filter menahan unggahan dan membersihkan periode sebelum menerapkan jadwal baru', () => {
+it('memilih periode jadwal baru sebelum sekali Terapkan dan menahan unggahan konteks lama', () => {
     render(<DokumenResmi {...props()} />);
+    fireEvent.change(screen.getByLabelText('Jenis dokumen'), { target: { value: 'triwulan' } });
     fireEvent.change(screen.getByLabelText('Tahun / jadwal'), { target: { value: 'j2' } });
+    expect((screen.getByLabelText('Periode') as HTMLSelectElement).disabled).toBe(false);
+    expect((screen.getByLabelText('Periode') as HTMLSelectElement).value).toBe('p2');
+    expect(screen.getByText('Jendela pengisian periode ini belum dibuka.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Unggah PDF' }).hasAttribute('disabled')).toBe(true);
     expect(screen.queryByRole('link', { name: /Unduh PDF/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Terapkan' }));

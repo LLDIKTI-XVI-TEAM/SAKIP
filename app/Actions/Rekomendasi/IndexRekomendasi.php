@@ -7,6 +7,7 @@ use App\Models\PeriodeJadwal;
 use App\Models\RekomendasiPimpinan;
 use App\Models\User;
 use App\Services\Authorization\PermissionResolver;
+use App\Services\Jadwal\PilihanJadwalPelaporan;
 use App\Support\PermissionCodes;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
@@ -16,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 class IndexRekomendasi
 {
-    public function __construct(private readonly PermissionResolver $resolver) {}
+    public function __construct(private readonly PermissionResolver $resolver, private readonly PilihanJadwalPelaporan $pemilih) {}
 
     /**
      * Satu baris per indikator snapshot yang diukur pada jadwal × periode terpilih (bawaan: periode berjalan jadwal
@@ -32,12 +33,17 @@ class IndexRekomendasi
             throw new AuthorizationException('Anda tidak memiliki izin mengelola rekomendasi pimpinan.');
         }
         $query = Validator::make($query, ['jadwal_id' => ['nullable', 'uuid', 'required_with:periode_id'], 'periode_id' => ['nullable', 'uuid', 'required_with:jadwal_id']])->validate();
-        $schedules = JadwalTahunan::with('periode.periode')->whereIn('status', ['aktif', 'ditutup'])->orderByDesc('tahun')->orderBy('id')->get();
-        $selected = $this->pilih($schedules, $query);
+        $schedules = JadwalTahunan::with('periode.periode')->whereIn('status', ['aktif', 'ditutup'])->orderByDesc('tahun')->orderBy('id')->limit(100)->get();
+        $default = isset($query['jadwal_id']) ? JadwalTahunan::with('periode.periode')->whereIn('status', ['aktif', 'ditutup'])->find($query['jadwal_id'])
+            : $this->pemilih->jadwal(JadwalTahunan::with('periode.periode')->whereIn('status', ['aktif', 'ditutup']));
+        if ($default && ! $schedules->contains('id', $default->id)) {
+            $schedules->push($default);
+        }
+        $selected = isset($query['jadwal_id']) ? $this->pilih($schedules, $query) : $this->pemilih->periode($default);
 
         return [
             'pilihan_jadwal' => $schedules->map(fn (JadwalTahunan $jadwal) => ['id' => $jadwal->id, 'tahun' => $jadwal->tahun, 'status' => $jadwal->status,
-                'periode' => $jadwal->periode->sortBy('periode.urutan')->map(fn (PeriodeJadwal $p) => ['id' => $p->periode_id, 'nama_periode' => $p->periode->nama])->values()->all()])->all(),
+                'periode_default_id' => $this->pemilih->periode($jadwal)?->periode_id ?? '', 'periode' => $this->pemilih->pilihanPeriode($jadwal)])->all(),
             'filters' => ['jadwal_id' => $selected?->jadwal_id, 'periode_id' => $selected?->periode_id],
             'persetujuan_cadangan' => $actor->roles()->value('kode') !== RekomendasiPimpinan::PERAN_PENYETUJU_UTAMA,
             'rekomendasi' => $selected ? $this->baris($selected, $schedules->firstWhere('id', $selected->jadwal_id)->tahun) : [],
@@ -45,18 +51,11 @@ class IndexRekomendasi
     }
 
     /** @param  Collection<int, JadwalTahunan>  $schedules */
-    private function pilih($schedules, array $query): ?PeriodeJadwal
+    private function pilih($schedules, array $query): PeriodeJadwal
     {
-        if (isset($query['jadwal_id'])) {
-            $jadwal = $schedules->firstWhere('id', strtolower($query['jadwal_id'])) ?? throw ValidationException::withMessages(['jadwal_id' => 'Pilih jadwal aktif atau jadwal yang sudah ditutup.']);
+        $jadwal = $schedules->firstWhere('id', strtolower($query['jadwal_id'])) ?? throw ValidationException::withMessages(['jadwal_id' => 'Pilih jadwal aktif atau jadwal yang sudah ditutup.']);
 
-            return $jadwal->periode->firstWhere('periode_id', strtolower($query['periode_id'])) ?? throw ValidationException::withMessages(['periode_id' => 'Periode bukan anggota jadwal yang dipilih.']);
-        }
-        $jadwal = $schedules->firstWhere('status', 'aktif') ?? $schedules->first();
-        $today = today(config('app.business_timezone'))->toDateString();
-
-        return $jadwal?->periode->filter(fn (PeriodeJadwal $p) => $p->pengisian_mulai->toDateString() <= $today)->sortByDesc('pengisian_mulai')->first()
-            ?? $jadwal?->periode->sortBy('periode.urutan')->first();
+        return $jadwal->periode->firstWhere('periode_id', strtolower($query['periode_id'])) ?? throw ValidationException::withMessages(['periode_id' => 'Periode bukan anggota jadwal yang dipilih.']);
     }
 
     /** @return list<array<string, mixed>> */

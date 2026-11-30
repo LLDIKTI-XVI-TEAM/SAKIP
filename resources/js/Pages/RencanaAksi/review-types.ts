@@ -1,10 +1,12 @@
 import type { PengukuranPagination } from '@/Pages/Pengukuran/types';
 import type { TanggalPeriode } from '@/types/periode-jadwal';
-import type { TotalAnggaran } from './types';
+import type { CatatanPengembalian, TotalAnggaran } from './types';
 
 export type StatusReview = 'draft' | 'diajukan' | 'diverifikasi' | 'dikembalikan' | 'disahkan';
 
 export interface ReviewRencanaAksi {
+    catatan_pengembalian: CatatanPengembalian | null;
+    catatan_pengembalian_diperlukan: boolean;
     id: string;
     tahun: number;
     status_alur: StatusReview;

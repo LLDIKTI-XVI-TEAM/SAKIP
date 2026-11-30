@@ -86,8 +86,8 @@ function buatPayload(): RencanaAksiPayload {
             target_pk: '100.000000000000',
             periode_id: PERIODE_1,
         },
-        pengajuan: { siap: true, alasan: [] },
-        versi_pengajuan: null,
+        pengajuan: { petunjuk_akses: null, siap: true, alasan: [] },
+        versi_pengajuan: null, catatan_pengembalian: null,
         can: { view: true, update: true, submit: false },
     };
 }

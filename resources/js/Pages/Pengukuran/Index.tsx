@@ -90,7 +90,7 @@ function StatusBaris({ baris }: { baris: BarisPengukuran }) {
             <Badge status={p.status} size="sm" />
             {baris.versi_berlaku && <Badge variant="warning" size="sm">Versi lama</Badge>}
             <span className="inline-flex items-center gap-1 text-xs text-muted"><StatusPerhitunganBadge status={p.status_perhitungan} size="sm" /> · {p.bukti_count} bukti</span>
-            {p.self_approval && <span className="text-xs font-medium text-info-dark">Persetujuan sendiri</span>}
+            {p.self_approval && <span className="text-xs font-medium text-info-dark">Persetujuan sendiri (jalur Perencanaan)</span>}
             {p.reviu_terlambat && <span className="text-xs font-medium text-warning-dark">Reviu terlambat</span>}
         </div>
     );

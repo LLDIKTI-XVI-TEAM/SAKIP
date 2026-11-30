@@ -114,8 +114,9 @@ function RincianBaris({ row }: { row: BarisRekap }) {
     </div>;
 }
 
-export default function Rekap({ filters, jadwal, pilihan_jadwal, pilihan_periode, baris, pagination, can, ada_data_ekspor }: RekapProps) {
+export default function Rekap({ filters, jadwal, pilihan_jadwal, baris, pagination, can, ada_data_ekspor }: RekapProps) {
     const form = useForm({ ...filters });
+    const periodePilihan = pilihan_jadwal.find((item) => item.id === form.data.jadwal_id)?.periode ?? [];
     const [failure, setFailure] = useState('');
     const [downloadFailure, setDownloadFailure] = useState('');
     const [downloading, setDownloading] = useState(false);
@@ -193,9 +194,8 @@ export default function Rekap({ filters, jadwal, pilihan_jadwal, pilihan_periode
                         <Select label="Tahun / jadwal" labelClassName="sr-only" value={form.data.jadwal_id} disabled={form.processing || downloading || pilihan_jadwal.length === 0} error={form.errors.jadwal_id}
                             options={pilihan_jadwal.length ? [{ value: '', label: 'Pilih tahun / jadwal' }, ...pilihan_jadwal.map((j) => ({ value: j.id, label: j.label }))] : [{ value: '', label: 'Belum ada jadwal' }]}
                             onChange={(event) => { form.setData({ jadwal_id: event.target.value, periode_id: '' }); }} />
-                        <Select label="Periode" labelClassName="sr-only" value={form.data.periode_id} disabled={form.processing || downloading || form.data.jadwal_id !== filters.jadwal_id} error={form.errors.periode_id}
-                            options={[{ value: '', label: 'Semua periode efektif' }, ...pilihan_periode.map((p) => ({ value: p.id, label: p.nama }))]}
-                            helperText={form.data.jadwal_id !== filters.jadwal_id ? 'Terapkan jadwal untuk memuat pilihan periodenya.' : undefined}
+                        <Select label="Periode" labelClassName="sr-only" value={form.data.periode_id} disabled={form.processing || downloading || !form.data.jadwal_id} error={form.errors.periode_id}
+                            options={[{ value: '', label: 'Semua periode efektif' }, ...periodePilihan.map((p) => ({ value: p.id, label: p.nama }))]}
                             onChange={(event) => form.setData('periode_id', event.target.value)} />
                         <Button type="submit" className="h-[42px] justify-self-start" isLoading={form.processing} disabled={downloading || !form.data.jadwal_id}>Terapkan</Button>
                     </div>

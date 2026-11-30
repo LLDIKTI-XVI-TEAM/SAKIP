@@ -29,7 +29,7 @@ interface Arsip {
 
 export interface DokumenResmiProps {
     filters: { jadwal_id: string; periode_id: string; jenis: 'ra' | 'triwulan' };
-    pilihan_jadwal: { id: string; label: string }[];
+    pilihan_jadwal: { id: string; label: string; periode: { id: string; nama: string; belum_dibuka: boolean }[]; periode_default_id: string }[];
     pilihan_periode: { id: string; nama: string }[];
     jadwal: { id: string; tahun: number; status: string } | null;
     periode_jadwal_id: string | null;
@@ -83,6 +83,7 @@ function UnggahArsip({ jadwalId, periodeJadwalId, pengganti, batasKb, onClose }:
 
 export default function DokumenResmi({ filters, pilihan_jadwal, pilihan_periode, jadwal, periode_jadwal_id, arsip, can, alasan_unduh, batas_kb }: DokumenResmiProps) {
     const form = useForm({ ...filters });
+    const periodePilihan = pilihan_jadwal.find((item) => item.id === form.data.jadwal_id)?.periode ?? [];
     const tanggal = useFormatTanggal();
     const [unggah, setUnggah] = useState<{ pengganti: Arsip | null } | null>(null);
     const filterBerubah = form.data.jadwal_id !== filters.jadwal_id || form.data.periode_id !== filters.periode_id || form.data.jenis !== filters.jenis;
@@ -98,7 +99,8 @@ export default function DokumenResmi({ filters, pilihan_jadwal, pilihan_periode,
             <Card className="p-5">
                 <form onSubmit={terapkan} className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,2.3fr)_minmax(0,1.5fr)_minmax(0,0.8fr)_auto]" aria-busy={form.processing}>
                     <Select id="dokumen-jadwal" label="Tahun / jadwal" value={form.data.jadwal_id} error={form.errors.jadwal_id} disabled={form.processing || !pilihan_jadwal.length}
-                        onChange={(event) => form.setData({ ...form.data, jadwal_id: event.target.value, periode_id: '' })}>
+                        onChange={(event) => form.setData({ ...form.data, jadwal_id: event.target.value,
+                            periode_id: pilihan_jadwal.find((item) => item.id === event.target.value)?.periode_default_id ?? '' })}>
                         <option value="">Pilih jadwal</option>
                         {pilihan_jadwal.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
                     </Select>
@@ -107,9 +109,9 @@ export default function DokumenResmi({ filters, pilihan_jadwal, pilihan_periode,
                         <option value="ra">Rencana Aksi tahunan</option><option value="triwulan">Laporan Kinerja Triwulan</option>
                     </Select>
                     {form.data.jenis === 'triwulan' && <Select id="dokumen-periode" label="Periode" value={form.data.periode_id} error={form.errors.periode_id}
-                        disabled={form.processing || form.data.jadwal_id !== filters.jadwal_id} onChange={(event) => form.setData('periode_id', event.target.value)}>
+                        disabled={form.processing || !form.data.jadwal_id} helperText={periodePilihan.find((p) => p.id === form.data.periode_id)?.belum_dibuka ? 'Jendela pengisian periode ini belum dibuka.' : undefined} onChange={(event) => form.setData('periode_id', event.target.value)}>
                         <option value="">Pilih periode</option>
-                        {pilihan_periode.map((item) => <option key={item.id} value={item.id}>{item.nama}</option>)}
+                        {periodePilihan.map((item) => <option key={item.id} value={item.id}>{item.nama}</option>)}
                     </Select>}
                     <Button type="submit" className="h-[42px] justify-self-start" isLoading={form.processing} disabled={!form.data.jadwal_id}>Terapkan</Button>
                 </form>

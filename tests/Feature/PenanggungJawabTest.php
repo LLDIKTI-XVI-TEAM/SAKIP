@@ -270,7 +270,7 @@ class PenanggungJawabTest extends TestCase
     public function test_first_assignment_accepts_active_user_without_role_or_grant_and_warns(): void
     {
         $this->actingAs($this->actor)->post($this->url(), $this->payload($this->target, '2026-01-01'))
-            ->assertRedirect($this->url())->assertSessionHas('warning');
+            ->assertRedirect($this->url())->assertSessionHas('warning', 'Hak kerja PJ belum lengkap: Mengisi pengukuran, Mengubah pengukuran, Menyusun rencana aksi, Mengubah rencana aksi, Mengajukan rencana aksi, Membuat kegiatan, Mengubah kegiatan. Penugasan tidak memberikan permission; kelola izin melalui pengelolaan akses.');
         $this->assertDatabaseHas('penanggung_jawab', ['indikator_id' => $this->indicator->id, 'user_id' => $this->target->id, 'alasan' => null, 'ditetapkan_oleh' => $this->actor->id]);
         $this->assertSame(0, $this->target->roles()->count());
         $this->assertSame(0, DB::table('user_permission_granted')->where('user_id', $this->target->id)->count());

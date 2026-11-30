@@ -12,7 +12,7 @@ export default function EvidenceList({ pengukuran }: { pengukuran: Pengukuran })
                 <div className="min-w-0">
                     <p className="break-words font-medium text-ink">{item.nama}</p>
                     <p className="mt-1 text-xs text-muted">{item.semua_mode_wajib ? 'Seluruh mode yang tersedia diperlukan' : 'Cukup salah satu mode yang diizinkan'}</p>
-                    {item.pemenuhan.mode_kurang.length > 0 && <p className="mt-1 text-xs text-muted">Kurang: {daftarMode(item.pemenuhan.mode_kurang)}</p>}
+                    {!item.pemenuhan.terpenuhi && item.pemenuhan.mode_kurang.length > 0 && <p className="mt-1 text-xs text-muted">Kurang: {daftarMode(item.pemenuhan.mode_kurang)}</p>}
                     {item.pemenuhan.mode_dikecualikan.length > 0 && <p className="mt-1 text-xs text-muted">Dikecualikan: {daftarMode(item.pemenuhan.mode_dikecualikan)}. {item.pemenuhan.alasan_pengecualian} Pengecualian bukan bukti terunggah.</p>}
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-1.5">
