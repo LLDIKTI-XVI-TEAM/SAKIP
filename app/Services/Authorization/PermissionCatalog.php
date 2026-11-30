@@ -116,7 +116,7 @@ final class PermissionCatalog
         'indikator:create' => 'Menambah indikator kinerja',
         'indikator:update' => 'Mengubah indikator kinerja',
         'indikator:delete' => 'Mengarsipkan indikator kinerja',
-        'target:update' => 'Mengubah target Renstra dan target tahunan Perjanjian Kinerja',
+        'target:update' => 'Mengubah target Renstra serta baseline dan target tahunan Perjanjian Kinerja',
         'penanggung_jawab:update' => 'Menetapkan dan mengganti penanggung jawab indikator',
         'regulasi:read' => 'Melihat dasar aturan',
         'regulasi:create' => 'Menambah dasar aturan',
