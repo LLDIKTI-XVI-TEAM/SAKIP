@@ -227,6 +227,8 @@ class AjukanRencanaAksi
                     ],
                     'snapshot' => [
                         'indikator' => ['kode' => $indikator->kode, 'nama' => (string) $snapshot->nama],
+                        // Q92 butir 1: sasaran dari master saat pengajuan.
+                        'sasaran' => $indikator->sasaranStrategis?->only(['id', 'kode', 'deskripsi']),
                         'unit_kerja' => $unitHeader->only(['id', 'nama']),
                         'pic' => $penugasan?->pic?->only(['id', 'nama']),
                         'uraian' => $header->uraian,
