@@ -2,6 +2,16 @@
 
 namespace App\Services\Authorization;
 
+/**
+ * Katalog izin SAKIP sebagai konstanta: daftar kode, lingkup unit, izin sensitif,
+ * dan keterangan baku. Dipisah dari Action agar satu sumber dipakai bersama oleh
+ * resolver izin, preset peran, validasi form izin unit, dan halaman Manajemen Akses.
+ *
+ * Kelas ini hanya data: tidak membaca atau menulis database dan tidak memutuskan
+ * izin. Penulisan katalog ke tabel `permissions`, beserta transaksi dan auditnya,
+ * dimiliki Action SyncRolePermissionPresets (dipanggil AccessCatalogSeeder saat
+ * rilis). Keputusan izin tetap di PermissionResolver.
+ */
 final class PermissionCatalog
 {
     public const ACTIONS = [
@@ -99,6 +109,44 @@ final class PermissionCatalog
         'komponen:delete' => 'Menghapus/menonaktifkan komponen indikator',
         'pk:create' => 'Mencatat Perjanjian Kinerja baru',
         'pk:update' => 'Mengubah dan melampirkan berkas Perjanjian Kinerja',
+        'sasaran:create' => 'Menambah sasaran strategis',
+        'sasaran:update' => 'Mengubah sasaran strategis',
+        'sasaran:delete' => 'Menghapus sasaran strategis',
+        'indikator:read' => 'Melihat sasaran strategis dan indikator kinerja',
+        'indikator:create' => 'Menambah indikator kinerja',
+        'indikator:update' => 'Mengubah indikator kinerja',
+        'indikator:delete' => 'Mengarsipkan indikator kinerja',
+        'target:update' => 'Mengubah target Renstra serta baseline dan target tahunan Perjanjian Kinerja',
+        'penanggung_jawab:update' => 'Menetapkan dan mengganti penanggung jawab indikator',
+        'regulasi:read' => 'Melihat dasar aturan',
+        'regulasi:create' => 'Menambah dasar aturan',
+        'regulasi:update' => 'Mengubah dasar aturan',
+        'regulasi:delete' => 'Menghapus dasar aturan',
+        'jenis_berkas:read' => 'Melihat persyaratan berkas bukti',
+        'jenis_berkas:create' => 'Menambah persyaratan berkas bukti',
+        'jenis_berkas:update' => 'Mengubah persyaratan berkas bukti',
+        'jenis_berkas:delete' => 'Menghapus persyaratan berkas bukti',
+        'periode:create' => 'Menambah periode pengukuran',
+        'periode:update' => 'Mengubah periode pengukuran',
+        'jadwal:create' => 'Membuat jadwal tahunan',
+        'jadwal:update' => 'Mengubah jadwal tahunan, termasuk tanggal buka dan tutup pengisian',
+        'jadwal:aktivasi' => 'Mengaktifkan jadwal tahunan',
+        'jadwal:tutup' => 'Menutup jadwal tahunan',
+        'jadwal:buka_kembali' => 'Membuka kembali jadwal tahunan yang sudah ditutup untuk sesi koreksi, serta menambah indikator ke jadwal aktif yang belum ditutup (perlu indikator:read)',
+        'rencana_aksi:kembalikan' => 'Mengembalikan rencana aksi yang diajukan atau diverifikasi untuk diperbaiki',
+        'pengukuran:read' => 'Melihat pengukuran capaian indikator',
+        'pengukuran:kembalikan' => 'Mengembalikan pengukuran yang diajukan atau diverifikasi untuk diperbaiki',
+        'pengukuran:setujui' => 'Menyetujui pengukuran yang telah disahkan (fase lanjutan, belum digunakan)',
+        'status_capaian:update' => 'Menetapkan status capaian pada pengukuran yang telah disahkan',
+        'rekomendasi:tetapkan' => 'Menyusun dan menetapkan Rekomendasi Pimpinan',
+        'berkas:read' => 'Melihat dan mengunduh berkas lampiran dan bukti sesuai aturan lampiran tiap modul',
+        'berkas:upload' => 'Mengunggah berkas lampiran dan bukti sesuai aturan lampiran tiap modul',
+        'berkas:delete' => 'Menghapus berkas lampiran dan bukti sesuai aturan lampiran tiap modul',
+        'dashboard:read' => 'Melihat Dashboard ringkasan capaian kinerja',
+        'laporan:read' => 'Melihat rekap laporan kinerja',
+        'laporan:ekspor' => 'Mengekspor rekap kinerja ke Excel dan mengunduh arsip PDF dokumen resmi',
+        'laporan:unggah' => 'Mengunggah arsip PDF dokumen resmi bertanda tangan',
+        'audit:read' => 'Melihat Jejak Audit perubahan data',
     ];
 
     /** Katalog kode tunggal; perubahan kode dilakukan melalui rilis dan seeder. @return list<string> */
