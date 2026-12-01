@@ -18,6 +18,12 @@ class EksporRekapIndikatorPeriode
 {
     private const TIDAK_TERCATAT = 'Tidak tercatat pada versi ini';
 
+    /** Keadaan narasi selain terisi; keadaannya sendiri ditentukan pembaca rekap. */
+    private const NARASI_KOSONG = [
+        'tidak_tercatat' => self::TIDAK_TERCATAT, 'tidak_diisi' => 'Tidak diisi',
+        'tanpa_rekomendasi' => 'Tidak ada rekomendasi periode sebelumnya',
+    ];
+
     private const STATUS = [
         'belum_disahkan' => 'Belum disahkan', 'belum_dapat_diukur' => 'Belum dapat diukur',
         'tanpa_target_periode' => 'Tanpa target periode', 'tidak_dapat_dihitung' => 'Tidak dapat dihitung',
@@ -108,6 +114,7 @@ class EksporRekapIndikatorPeriode
         $kosong = $belumSah ? 'Belum disahkan' : self::TIDAK_TERCATAT;
         $desimal = (int) $r['indikator']['desimal_tampilan'];
         $angka = fn ($nilai, int $skala = -1) => ['angka' => $nilai, 'desimal' => $skala < 0 ? $desimal : $skala];
+        $narasi = fn (string $kunci) => $belumSah ? 'Belum disahkan' : (self::NARASI_KOSONG[$r['narasi'][$kunci]['keadaan']] ?? $r['narasi'][$kunci]['isi']);
         $target = $r['target_periode'] ?? ($r['tanpa_target_periode'] ? 'Tanpa target periode' : $kosong);
         $persen = $r['capaian_persen'] ?? $r['keterangan_capaian'] ?? ($r['tanpa_target_periode'] && $r['status_laporan'] !== 'belum_dapat_diukur' ? 'Tanpa target periode' : $nilaiKosong);
 
@@ -127,8 +134,8 @@ class EksporRekapIndikatorPeriode
             'Realisasi Komponen' => $angka($c ? ($c['realisasi'] ?? ($belumSah ? 'Belum disahkan' : ($r['status_laporan'] === 'belum_dapat_diukur' ? $status : self::TIDAK_TERCATAT))) : 'Tidak berlaku'),
             'Status Laporan' => $status, 'Status Perhitungan' => self::STATUS_PERHITUNGAN[$r['status_perhitungan'] ?? ''] ?? $r['status_perhitungan'] ?? $kosong, 'Status Capaian' => $r['status_capaian'],
             'Keterangan Capaian' => $r['keterangan_capaian'] ?? 'Tidak ada', 'Alasan Tidak Dapat Dihitung' => $r['alasan_tidak_dapat_dihitung'] ?? 'Tidak ada',
-            'Progres Kegiatan' => $r['narasi']['progres_kegiatan'] ?? $kosong, 'Kendala / Masalah' => $r['narasi']['kendala_masalah'] ?? $kosong,
-            'Strategi Tindak Lanjut' => $r['narasi']['strategi_tindak_lanjut'] ?? $kosong, 'Tindak Lanjut Rekomendasi' => $r['narasi']['tindak_lanjut_rekomendasi'] ?? $kosong,
+            'Progres Kegiatan' => $narasi('progres_kegiatan'), 'Kendala / Masalah' => $narasi('kendala_masalah'),
+            'Strategi Tindak Lanjut' => $narasi('strategi_tindak_lanjut'), 'Tindak Lanjut Rekomendasi' => $narasi('tindak_lanjut_rekomendasi'),
             'Rekomendasi Pimpinan' => $r['rekomendasi']['isi'] ?? 'Belum ada rekomendasi disetujui',
             'Persetujuan Rekomendasi' => $r['rekomendasi'] ? ($r['rekomendasi']['cadangan'] ? 'Persetujuan cadangan' : 'Pimpinan') : 'Belum ada rekomendasi disetujui',
             'Status Bukti' => $r['bukti'] ? (['lengkap' => 'Lengkap', 'belum_lengkap' => 'Belum lengkap', 'tidak_tercatat' => self::TIDAK_TERCATAT][$r['bukti']['status']]) : $kosong,

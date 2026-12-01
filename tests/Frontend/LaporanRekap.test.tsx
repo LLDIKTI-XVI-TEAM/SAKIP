@@ -32,7 +32,10 @@ function row(overrides: Partial<BarisRekap> = {}): BarisRekap {
         nilai: '30', status_perhitungan: 'terhitung', status_laporan: 'disahkan', capaian_persen: '150.00',
         keterangan_capaian: null, status_capaian: 'Belum ditetapkan',
         selisih_target_pk: '-40', alasan_tidak_dapat_dihitung: null, komponen: [],
-        narasi: { progres_kegiatan: 'Progres resmi', kendala_masalah: 'Kendala resmi', strategi_tindak_lanjut: 'Strategi resmi', tindak_lanjut_rekomendasi: 'Tindak lanjut resmi' },
+        narasi: {
+            progres_kegiatan: { keadaan: 'terisi', isi: 'Progres resmi' }, kendala_masalah: { keadaan: 'terisi', isi: 'Kendala resmi' },
+            strategi_tindak_lanjut: { keadaan: 'terisi', isi: 'Strategi resmi' }, tindak_lanjut_rekomendasi: { keadaan: 'terisi', isi: 'Tindak lanjut resmi' },
+        },
         kegiatan: [], bukti: { status: 'lengkap', total: 1, terpenuhi: 1, histori_tidak_dapat_dipenuhi: false },
         rekomendasi: { id: 'r1', isi: 'Rekomendasi disetujui', disetujui_pada: '2026-03-16T09:00:00+08:00', cadangan: false }, rekomendasi_sebelumnya: null,
         can: { lihat_kegiatan: true }, ...overrides,
@@ -221,7 +224,27 @@ it('menutup detail kegiatan menurut capability dan membedakan baris belum disahk
     expect(within(screen.getByText('Capaian terhadap target periode').parentElement!).getByText('Belum disahkan')).toBeTruthy();
     expect(within(screen.getByText('Selisih terhadap target PK').parentElement!).getByText('Belum disahkan')).toBeTruthy();
     expect(screen.getAllByText('Belum disahkan').length).toBeGreaterThan(1);
+    expect(within(screen.getByRole('heading', { level: 3, name: 'Analisis pengukuran' }).parentElement!).getByText('Belum disahkan')).toBeTruthy();
     expect(screen.queryByText('0,00%')).toBeNull();
+});
+
+it.each([
+    ['terisi', 'Tindak lanjut resmi', 'Tindak lanjut resmi'],
+    ['tidak_diisi', null, 'Tidak diisi'],
+    ['tidak_tercatat', null, 'Tidak tercatat pada versi ini'],
+    ['tanpa_rekomendasi', null, 'Tidak ada rekomendasi periode sebelumnya'],
+] as const)('memetakan keadaan narasi dari server ke teks: tindak lanjut %s', (keadaan, isiTindakLanjut, teks) => {
+    // Tindak lanjut hanya terisi atau tidak diisi bila ada rekomendasi; arahannya sengaja berbeda dari jawabannya.
+    const adaRekomendasi = keadaan === 'terisi' || keadaan === 'tidak_diisi';
+    render(<Rekap {...props([row({ rekomendasi_sebelumnya: adaRekomendasi ? { isi: 'Arahan periode sebelumnya', tahun: 2025 } : null, narasi: {
+        progres_kegiatan: { keadaan: 'terisi', isi: 'Progres resmi' }, kendala_masalah: { keadaan: 'tidak_diisi', isi: null },
+        strategi_tindak_lanjut: { keadaan: 'tidak_tercatat', isi: null }, tindak_lanjut_rekomendasi: { keadaan, isi: isiTindakLanjut },
+    } })])} />);
+    const isi = (label: string) => within(screen.getByText(label).parentElement!);
+    expect(isi('Progres kegiatan').getByText('Progres resmi')).toBeTruthy();
+    expect(isi('Kendala / masalah').getByText('Tidak diisi')).toBeTruthy();
+    expect(isi('Strategi tindak lanjut').getByText('Tidak tercatat pada versi ini')).toBeTruthy();
+    expect(isi('Tindak lanjut rekomendasi').getByText(teks)).toBeTruthy();
 });
 
 it('mengirim filter GET tanpa page lama, mereset periode saat jadwal berganti, dan menampilkan kegagalan jaringan', () => {
