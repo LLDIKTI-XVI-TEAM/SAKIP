@@ -44,7 +44,7 @@ export interface RekapProps {
     ada_data_ekspor: boolean;
     filters: { jadwal_id: string; periode_id: string };
     jadwal: { id: string; tahun: number; status: string; renstra: string } | null;
-    pilihan_jadwal: { id: string; label: string }[];
+    pilihan_jadwal: { id: string; label: string; periode: { id: string; nama: string; belum_dibuka: boolean }[] }[];
     pilihan_periode: { id: string; nama: string }[];
     baris: BarisRekap[];
     pagination: { links: PaginationLinkItem[]; from: number | null; to: number | null; total: number };

@@ -6952,3 +6952,17 @@ Decision gate dianggap selesai bila:
 ---
 
 **Catatan:** Dokumen ini tidak menetapkan endpoint URL, nama class/service, provider WhatsApp, jam pengiriman, tanggal go-live, pihak penerima UAT, **preset permission role PIC, eligibility `penanggung_jawab`, mapping Pegawai→PIC, atau dampak perubahan role terhadap assignment aktif** yang belum disahkan. Detail tersebut harus mengikuti keputusan teknis/bisnis/operasional resmi berikutnya dan tidak boleh diasumsikan oleh developer.
+
+## GitHub #283: Perapian UX uji end-to-end 28 November 2026
+
+**Keputusan:** cakupan C1 sampai C7 dan Q-PM1 mengikuti Keputusan Penyelarasan Q93 (Q-PM1) dan Q94 (bawaan jadwal dan periode C1). Requirement rinci: addendum **Penyelarasan UX issue #283** pada Workflow. Tidak menetapkan owner/sprint atau mengubah scope modul lain.
+
+- C1 (Q94): default jadwal/periode konsisten pada Rekomendasi, Rekap dan Dokumen Resmi; pilihan eksplisit tetap tervalidasi; Rekap tetap semua periode; Rekap/Dokumen Resmi dapat memilih jadwal dan periode sebelum sekali Terapkan.
+- C2: warning PJ memakai label katalog, bukan kode mentah; assignment tidak otomatis memberikan izin.
+- C3: petunjuk pencarian unit sebelum interaksi, no-match hanya sesudah pencarian sukses kosong; unit nonaktif tetap tersedia untuk diagnosis.
+- C4: persyaratan bukti yang terpenuhi tidak menampilkan kekurangan mode alternatif; evaluator dan gerbang server tidak berubah.
+- C5/C6: label PIC/Perencanaan eksplisit serta istilah F2 konsisten pada keempat consumer, termasuk daftar Pengukuran.
+- C7: petunjuk menghubungi pengelola akses berasal dari resolver server ketika aktor boleh mengubah RA tetapi izin pengajuan tidak tersedia, tanpa membocorkan detail deny atau menyamakan hambatan bisnis dengan masalah akses.
+- Q-PM1 (Q93): proyeksi catatan audit pengembalian/buka-kembali RA yang terikat versi, dengan alasan/nama/waktu/nomor versi; tanpa menulis ulang snapshot atau memberi izin audit umum.
+
+**Traceability Requirement/Task:** Plan 1.16, 1.21, 4.5, 6.7, 8.1/8.3/8.5, 11.3, 13.4; PRD §12/§14/§18/§22/§24; Workflow §7/§17/§20/§25 dan addendum #283; Keputusan Penyelarasan Q93 dan Q94. Pemetaan ini menyatakan area terdampak, bukan penyelesaian seluruh task/AC lama.

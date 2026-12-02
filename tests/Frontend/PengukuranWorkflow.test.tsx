@@ -508,6 +508,15 @@ const indexProps = (pengukurans: BarisPengukuran[], extra: Record<string, unknow
 });
 
 describe('Daftar kewajiban pengukuran', () => {
+    it('menampilkan penanda persetujuan sendiri hanya mengikuti flag server', () => {
+        render(<PengukuranIndex {...indexProps([
+            baris('IKU-UJI', { jenis: 'existing', pengukuran: { ...ringkasan, self_approval: true }, can: { create: false } }),
+            baris('IKU-DUA', { jenis: 'existing', pengukuran: { ...ringkasan, id: 'p-2' }, can: { create: false } }),
+        ])} />);
+        expect(screen.getByRole('row', { name: /IKU-UJI/ }).textContent).toContain('Persetujuan sendiri (jalur Perencanaan)');
+        expect(screen.getByRole('row', { name: /IKU-DUA/ }).textContent).not.toContain('Persetujuan sendiri (jalur Perencanaan)');
+    });
+
     it('rentang periode tampil pada daftar, form, antrean, dan detail verifikasi', () => {
         const rentang = '1 Jan–30 Jun 2026';
         const pagination = { current_page: 1, last_page: 1, total: 1, prev_page_url: null, next_page_url: null };

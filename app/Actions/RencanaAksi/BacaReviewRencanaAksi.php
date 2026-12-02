@@ -9,6 +9,7 @@ use App\Models\RencanaAksiVersi;
 use App\Models\User;
 use App\Policies\RencanaAksiPolicy;
 use App\Services\Authorization\PermissionResolver;
+use App\Services\RencanaAksi\CatatanPengembalian;
 use App\Support\PermissionCodes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -67,6 +68,11 @@ class BacaReviewRencanaAksi
             $dibukaKembali = AuditLog::where('objek_tipe', 'rencana_aksi')->where('objek_id', $header->id)
                 ->where('tindakan', 'rencana_aksi.buka_kembali')->exists();
 
+            // Reviu pengajuan baru memakai arahan versi sebelumnya; histori tetap memakai versinya sendiri.
+            $pendahulu = $header->versions()->where('nomor', '<', $versi->nomor)->reorder('nomor', 'desc')->first(['id', 'nomor']);
+            $konteksPerbaikan = $versi->id === $terbaru?->id && $header->status_alur !== RencanaAksi::STATUS_DIKEMBALIKAN;
+            $sumberCatatan = $konteksPerbaikan ? $pendahulu : $versi;
+
             return [
                 'id' => $header->id, 'tahun' => $header->tahun, 'status_alur' => $header->status_alur, 'expected_versi' => $header->versi,
                 'versi_pengajuan' => $this->ringkas($versi) + ['pengaju' => ($beku['pic']['id'] ?? null) === $versi->diajukan_by
@@ -114,6 +120,8 @@ class BacaReviewRencanaAksi
                     'self_approval' => $versi->jalur_pengajuan === 'perencanaan' && $versi->disahkan_by === $versi->diajukan_by],
                 'histori' => $histori->getCollection()->map(fn (RencanaAksiVersi $v): array => $this->ringkas($v))->all(),
                 'dibuka_kembali' => $dibukaKembali,
+                'catatan_pengembalian_diperlukan' => ! $konteksPerbaikan || $pendahulu !== null,
+                'catatan_pengembalian' => app(CatatanPengembalian::class)->baca($header, $sumberCatatan),
                 'pagination' => ['current_page' => $histori->currentPage(), 'last_page' => $histori->lastPage(), 'total' => $histori->total(),
                     'prev_page_url' => $histori->previousPageUrl(), 'next_page_url' => $histori->nextPageUrl()],
             ];

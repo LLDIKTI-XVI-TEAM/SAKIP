@@ -97,6 +97,7 @@ export default function AjukanPanel({ rencanaAksiId, expectedVersi, pengajuan, c
                         </div>
                     )}
 
+                    {!canSubmit && pengajuan.petunjuk_akses && <p className="text-muted">{pengajuan.petunjuk_akses}</p>}
                     <div ref={galatRef} tabIndex={-1} className="space-y-3 outline-none">
                         {konflik && (
                             <div role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-4">

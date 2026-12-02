@@ -310,9 +310,9 @@ it('meng-escape satuan indikator pada nilai tooltip grafik target vs realisasi',
 it('menandai persetujuan sendiri dan reviu terlambat pada baris status', () => {
     render(<Index {...props()} />);
 
-    expect(within(barisTabel('IK-01')).getByText('Persetujuan sendiri')).toBeTruthy();
+    expect(within(barisTabel('IK-01')).getByText('Persetujuan sendiri (jalur Perencanaan)')).toBeTruthy();
     expect(within(barisTabel('IK-01')).getByText('Reviu terlambat')).toBeTruthy();
-    expect(within(barisTabel('IK-02')).queryByText('Persetujuan sendiri')).toBeNull();
+    expect(within(barisTabel('IK-02')).queryByText('Persetujuan sendiri (jalur Perencanaan)')).toBeNull();
     expect(within(barisTabel('IK-02')).queryByText('Reviu terlambat')).toBeNull();
 });
 

@@ -46,7 +46,7 @@ const disahkan: ReviewRencanaAksi = {
     can: { verifikasi: false, kembalikan: false, sahkan: false, buka_kembali: true, evidence: true, kegiatan: true },
     businessErrors: { verifikasi: [], kembalikan: [], sahkan: [], buka_kembali: [] },
     pengesahan: { oleh: 'Perencana Pengesah', pada: '2026-10-12T05:00:00Z', self_approval: false },
-    dibuka_kembali: false,
+    dibuka_kembali: false, catatan_pengembalian: null, catatan_pengembalian_diperlukan: false,
     histori: [{ id: 'versi-3', nomor: 3, diajukan_at: '2026-10-01T01:00:00Z', jalur_pengajuan: 'pic' }], pagination,
 };
 const renderReview = (override: Partial<ReviewRencanaAksi> = {}) => render(<Review rencanaAksi={{ ...disahkan, ...override }} />);
@@ -79,7 +79,7 @@ describe('Buka kembali rencana aksi disahkan', () => {
     });
 
     it('banner tidak tampil untuk dikembalikan biasa tanpa riwayat buka-kembali', () => {
-        renderReview({ status_alur: 'dikembalikan', dibuka_kembali: false,
+        renderReview({ status_alur: 'dikembalikan', dibuka_kembali: false, catatan_pengembalian: null, catatan_pengembalian_diperlukan: false,
             can: { ...disahkan.can, buka_kembali: false } });
         expect(screen.queryByText('Dibuka kembali setelah pengesahan')).toBeNull();
     });

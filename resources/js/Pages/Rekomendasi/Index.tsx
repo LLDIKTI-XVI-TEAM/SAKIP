@@ -36,7 +36,8 @@ interface PilihanJadwal {
     id: string;
     tahun: number;
     status: 'aktif' | 'ditutup';
-    periode: { id: string; nama_periode: string }[];
+    periode_default_id: string;
+    periode: { id: string; nama: string; belum_dibuka: boolean }[];
 }
 
 interface RekomendasiIndexProps {
@@ -106,7 +107,7 @@ function FormRekomendasi({ baris, cadangan, onClose }: { baris: BarisRekomendasi
 
 function FilterPeriode({ pilihan, filters, errors }: { pilihan: PilihanJadwal[]; filters: RekomendasiIndexProps['filters']; errors: NonNullable<RekomendasiIndexProps['errors']> }) {
     const [jadwalId, setJadwalId] = useState(filters.jadwal_id ?? pilihan[0]?.id ?? '');
-    const periodeAwal = (id: string) => pilihan.find((item) => item.id === id)?.periode[0]?.id ?? '';
+    const periodeAwal = (id: string) => pilihan.find((item) => item.id === id)?.periode_default_id ?? '';
     const [periodeId, setPeriodeId] = useState(filters.periode_id ?? periodeAwal(jadwalId));
     const tampilkan = (event: FormEvent) => {
         event.preventDefault();
@@ -121,7 +122,8 @@ function FilterPeriode({ pilihan, filters, errors }: { pilihan: PilihanJadwal[];
             </div>
             <div className="w-48">
                 <Select label="Periode" error={errors.periode_id} value={periodeId} onChange={(event) => setPeriodeId(event.target.value)}
-                    options={(pilihan.find((item) => item.id === jadwalId)?.periode ?? []).map((item) => ({ value: item.id, label: item.nama_periode }))} />
+                    helperText={pilihan.find((item) => item.id === jadwalId)?.periode.find((p) => p.id === periodeId)?.belum_dibuka ? 'Jendela pengisian periode ini belum dibuka.' : undefined}
+                    options={(pilihan.find((item) => item.id === jadwalId)?.periode ?? []).map((item) => ({ value: item.id, label: item.nama }))} />
             </div>
             <div className="mt-[1.625rem]">
                 <Button type="submit" disabled={!jadwalId || !periodeId}>Tampilkan</Button>
@@ -141,7 +143,7 @@ export default function RekomendasiIndex({ pilihan_jadwal, filters, persetujuan_
             <Head title="Rekomendasi Pimpinan" />
 
             <p className="mb-4 text-sm text-muted">
-                {periode && jadwal ? `${periode.nama_periode} ${jadwal.tahun} · ` : ''}Hanya rekomendasi yang disetujui yang tampil pada pengukuran periode berikutnya.
+                {periode && jadwal ? `${periode.nama} ${jadwal.tahun} · ` : ''}Hanya rekomendasi yang disetujui yang tampil pada pengukuran periode berikutnya.
             </p>
 
             <Card>

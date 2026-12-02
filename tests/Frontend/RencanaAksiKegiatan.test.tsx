@@ -60,8 +60,8 @@ function buatRencanaAksi(ubah: Partial<RencanaAksiShow> = {}): RencanaAksiShow {
         // Bawaan: seluruh periode efektif terbuka; test yang mengunci periode menimpanya lewat `ubah`.
         periode_dapat_ditulis: [P1, P2, P3],
         deviasi_pk: { dapat_dinilai: false, ada: false, alasan_diperlukan: false, alasan_terisi: false, skor_periode_terakhir: null, target_pk: null, periode_id: null },
-        pengajuan: { siap: true, alasan: [] },
-        versi_pengajuan: null,
+        pengajuan: { petunjuk_akses: null, siap: true, alasan: [] },
+        versi_pengajuan: null, catatan_pengembalian: null,
         can: { view: true, update: false, submit: false },
         ...ubah,
     };

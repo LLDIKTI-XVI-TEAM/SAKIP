@@ -17,6 +17,7 @@ import { formatRupiah } from '@/lib/rupiah';
 import { useFormatNilai } from '@/Pages/Pengukuran/formatNilai';
 import Pagination from '@/Pages/Pengukuran/Pagination';
 import type { ReviewProps, StatusReview } from './review-types';
+import CatatanPengembalian from './CatatanPengembalian';
 import { statusKegiatanConfig } from '@/types/kegiatan';
 import { rencanaAksiStatusPerhitungan } from './types';
 
@@ -169,6 +170,7 @@ function ReviewForm({ rencanaAksi }: ReviewProps) {
                         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                         <p>Menampilkan substansi pengajuan versi {versi.nomor} yang dibekukan. Perubahan substansi harus melalui pengembalian dan pengajuan versi baru.</p>
                     </div>
+                    {rencanaAksi.catatan_pengembalian_diperlukan && <CatatanPengembalian catatan={rencanaAksi.catatan_pengembalian} />}
                     {rencanaAksi.pengesahan && (
                         <div className={`${kelasPemberitahuan} border-success/30 bg-success/10 text-success-dark`}>
                             <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -179,7 +181,7 @@ function ReviewForm({ rencanaAksi }: ReviewProps) {
                                 </p>
                                 <p className="mt-1">Versi pengajuan {versi.nomor} menjadi dokumen resmi rencana aksi.</p>
                                 {rencanaAksi.pengesahan.self_approval && (
-                                    <p className="mt-1 font-semibold">Disahkan sendiri oleh pengaju melalui jalur Perencanaan (self-approval).</p>
+                                    <p className="mt-1 font-semibold">Persetujuan sendiri (jalur Perencanaan)</p>
                                 )}
                             </div>
                         </div>

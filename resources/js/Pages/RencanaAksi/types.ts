@@ -96,6 +96,7 @@ export interface RencanaAksiKoreksi {
 }
 
 export interface RencanaAksiShow {
+    catatan_pengembalian: CatatanPengembalian | null;
     id: string;
     tahun: number;
     status_alur: string;
@@ -157,8 +158,18 @@ export interface RencanaAksiShow {
 
 /** Kesiapan pengajuan dari evaluator server; `alasan` adalah teks server dan hanya ditampilkan. */
 export interface RencanaAksiPengajuan {
+    /** Server hanya mengisinya untuk pengubah RA tanpa izin ajukan; opsional agar payload lama tetap sah. */
+    petunjuk_akses?: string | null;
     siap: boolean;
     alasan: string[];
+}
+
+export interface CatatanPengembalian {
+    jenis: 'kembalikan' | 'buka_kembali';
+    alasan: string;
+    pengembali: string;
+    waktu: string;
+    nomor_versi: number;
 }
 
 export interface RencanaAksiVersiPengajuan {
