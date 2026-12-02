@@ -173,12 +173,15 @@ class KesiapanPengajuan
     public function alasanKlaim(iterable $klaim, Collection $kegiatan, RencanaAksi $header, Collection $periodeEfektif, array $komponenIds, bool $tampilNama): array
     {
         $alasan = [];
+        // Salinan Q49 boleh bernama sama, jadi periode membedakan butir per klaim.
+        $namaPeriode = $tampilNama ? Periode::whereIn('id', $kegiatan->pluck('periode_id')->unique()->all())->pluck('nama', 'id') : collect();
         foreach ($klaim as $item) {
             $sumber = $kegiatan->get($item->kegiatan_id);
             if ($sumber === null || (string) $sumber->unit_id !== (string) $header->unit_id || (int) $sumber->tahun !== (int) $header->tahun
                 || ! $periodeEfektif->contains((string) $sumber->periode_id)
                 || ($item->komponen_id !== null && ! in_array((string) $item->komponen_id, $komponenIds, true))) {
-                $alasan[] = 'Klaim kegiatan "'.($sumber->nama ?? $item->kegiatan_id).'" tidak cocok dengan konteks beku terbaru rencana aksi; hapus atau perbaiki klaim tersebut.';
+                $label = $sumber === null ? "\"{$item->kegiatan_id}\"" : "\"{$sumber->nama}\" ({$namaPeriode->get((string) $sumber->periode_id)})";
+                $alasan[] = "Klaim kegiatan {$label} tidak cocok dengan konteks beku terbaru rencana aksi; hapus atau perbaiki klaim tersebut.";
             }
         }
         if (! $tampilNama && $alasan !== []) {
