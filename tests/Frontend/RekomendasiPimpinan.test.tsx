@@ -11,7 +11,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
 });
 vi.mock('@/Layouts/AuthenticatedLayout', () => ({ AuthenticatedLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
 
-const pilihan = [{ id: 'jad-1', tahun: 2026, status: 'aktif' as const, periode: [{ id: 'per-1', nama_periode: 'Triwulan I' }] }];
+const pilihan = [{ id: 'jad-1', tahun: 2026, status: 'aktif' as const, periode_default_id: 'per-1', periode: [{ id: 'per-1', nama: 'Triwulan I', belum_dibuka: false }] }];
 const disetujui = (isi: string, cadangan: boolean) => ({ id: `rek-${isi}`, isi, rujukan_sumber: null, disetujui_oleh: cadangan ? 'Tim Perencanaan' : 'Kepala LLDIKTI',
     disetujui_oleh_role: cadangan ? 'perencanaan' : 'pimpinan', disetujui_pada: '2026-03-15T09:00:00+08:00', persetujuan_cadangan: cadangan });
 const baris: BarisRekomendasi = {

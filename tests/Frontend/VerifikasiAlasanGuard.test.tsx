@@ -35,6 +35,23 @@ const dasar: Pengukuran = {
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
+describe('Label jalur dan persetujuan sendiri', () => {
+    it.each([['pic', 'PIC'], ['perencanaan', 'Perencanaan']] as const)('menampilkan label jalur %s yang benar', (jalur, label) => {
+        render(<VerifikasiShow pengukuran={{ ...dasar, jalur_pengajuan: jalur }} />);
+        expect(screen.getByText('Jalur pengajuan:').textContent).toBe(`Jalur pengajuan: ${label}`);
+    });
+
+    it('tidak menampilkan jalur saat belum ada pengajuan', () => {
+        render(<VerifikasiShow pengukuran={{ ...dasar, jalur_pengajuan: null }} />);
+        expect(screen.queryByText(/Jalur pengajuan:/)).toBeNull();
+    });
+
+    it.each([true, false])('penanda persetujuan sendiri mengikuti flag server %s sebelum pengesahan', (selfApproval) => {
+        render(<VerifikasiShow pengukuran={{ ...dasar, self_approval: selfApproval }} />);
+        expect(Boolean(screen.queryByText('Persetujuan sendiri (jalur Perencanaan)'))).toBe(selfApproval);
+    });
+});
+
 describe('Rekomendasi beku pada verifikasi', () => {
     it('menampilkan rekomendasi dari versi pengajuan bersama tindak lanjutnya', () => {
         render(<VerifikasiShow pengukuran={{ ...dasar,

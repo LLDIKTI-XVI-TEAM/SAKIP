@@ -51,8 +51,8 @@ function buatPayload(ubah: Partial<RencanaAksiPayload> = {}): RencanaAksiPayload
         koreksi: { aktif: false, periode_ids: [] },
         periode_dapat_ditulis: [P1],
         deviasi_pk: { dapat_dinilai: true, ada: false, alasan_diperlukan: false, alasan_terisi: false, skor_periode_terakhir: '100.00', target_pk: '100', periode_id: P1 },
-        pengajuan: { siap: true, alasan: [] },
-        versi_pengajuan: null,
+        pengajuan: { petunjuk_akses: null, siap: true, alasan: [] },
+        versi_pengajuan: null, catatan_pengembalian: null,
         // Halaman rincian hanya-baca untuk ringkasan kegiatan; test yang membuka form target menimpanya lewat `ubah`.
         can: { view: true, update: false, submit: false },
         ...ubah,

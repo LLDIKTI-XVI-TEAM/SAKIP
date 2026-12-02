@@ -163,6 +163,21 @@ class RekapIndikatorPeriodeTest extends TestCase
             ->where('baris.0.kegiatan.0.kegiatan_bersama', null));
     }
 
+    /** #279 AC-2 (Q92 butir 1): baris belum disahkan membaca sasaran dari versi RA disahkan terbaru, bukan master. */
+    public function test_baris_belum_disahkan_membaca_sasaran_dari_versi_ra_disahkan_bukan_master(): void
+    {
+        $this->actingAs($this->actor)->get($this->url())->assertOk()->assertInertia(fn ($page) => $page
+            ->where('baris.0.status_laporan', 'belum_disahkan')->where('baris.0.sasaran', null));
+
+        RencanaAksiVersi::create([...$this->planVersion->only(['rencana_aksi_id', 'jadwal_snapshot_id', 'diajukan_by', 'diajukan_at', 'jalur_pengajuan', 'dasar_izin_pengajuan', 'disahkan_by', 'disahkan_at']),
+            'nomor' => 2, 'snapshot' => [...$this->planVersion->snapshot,
+                'sasaran' => ['id' => $this->pengukuran->indikator->sasaran_strategis_id, 'kode' => 'S-CANARY-RA-279', 'deskripsi' => 'Sasaran beku RA']]]);
+
+        $this->get($this->url())->assertOk()->assertInertia(fn ($page) => $page
+            ->where('baris.0.status_laporan', 'belum_disahkan')->where('baris.0.versi', null)
+            ->where('baris.0.sasaran.kode', 'S-CANARY-RA-279')->where('baris.0.sasaran.deskripsi', 'Sasaran beku RA'));
+    }
+
     public function test_sasaran_resmi_yang_tidak_tercatat_tidak_diisi_dari_pasangan_ra(): void
     {
         $ra = RencanaAksiVersi::create([...$this->planVersion->only(['rencana_aksi_id', 'jadwal_snapshot_id', 'diajukan_by', 'diajukan_at', 'jalur_pengajuan', 'dasar_izin_pengajuan', 'disahkan_by', 'disahkan_at']),

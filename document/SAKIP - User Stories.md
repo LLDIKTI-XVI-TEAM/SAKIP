@@ -1531,6 +1531,8 @@ Catatan tindak lanjut review (18 Oktober 2026): tautan Kelola klaim ditahan saat
 
 > **Status implementasi, audit traceability gelombang 3 (2026-11-14):** AC-6 memiliki bukti test; rincian test dan batas bukti tercatat pada [ISS-06.08](SAKIP%20-%20User%20Issues.md#iss-0608--feature-anggaran-kegiatan-rab-persyaratan-tahap-perencanaan-kegiatan-dan-penjumlahan-anggaran). Centang bukan persetujuan QA/UAT atau deployment.
 
+> **Perbaikan bug issue #282 butir A (2026-11-29):** daftar kegiatan pada penolakan dan kesiapan pengajuan (AC-4) menyebut periode kegiatan; rincian bukti pada ISS-06.08. Belum merge dan belum UAT; butir B menunggu keputusan PM.
+
 | Field | Detail |
 |---|---|
 | **ID** | `US-06.08` |
@@ -3019,3 +3021,9 @@ Matriks memuat seluruh 89 User Story per 24 Oktober 2026, termasuk US-11.06 yang
 ---
 
 **Catatan baseline Q32:** keputusan role/PIC, eligibility PJ, onboarding, logout, penggunaan 2026, dan formula IKU sudah final. Dependency terbuka yang tersisa terutama tanggal penerimaan/go-live, provider/owner operasional, notifikasi, infrastruktur, data penetapan awal 2026, dan contoh keluaran Excel UAT.
+
+## Penyelarasan UX lintas story: GitHub #283
+
+Perbaikan UX lintas story dari issue #283 mengikuti addendum **Penyelarasan UX issue #283** pada Workflow serta Keputusan Penyelarasan Q93 dan Q94: default konteks jadwal/periode (Q94), filter sekali Terapkan, label izin PJ, keadaan awal pencarian unit, presentasi bukti terpenuhi, label PIC, penanda F2 konsisten, dan arahan bantuan akses pengajuan. Q93 menambahkan catatan pengembalian/buka-kembali pada halaman kerja RA dan reviu pengajuan ulang dengan hubungan versi yang eksplisit.
+
+Ini perbaikan/tambahan presentasi pada story existing, bukan penutupan keseluruhan AC modul. Tidak mengubah hak akses, aturan kelengkapan, transisi, atau substansi versi beku. UAT/deployment tetap terpisah.

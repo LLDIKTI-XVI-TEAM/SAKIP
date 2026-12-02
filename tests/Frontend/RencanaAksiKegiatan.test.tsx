@@ -60,8 +60,8 @@ function buatRencanaAksi(ubah: Partial<RencanaAksiShow> = {}): RencanaAksiShow {
         // Bawaan: seluruh periode efektif terbuka; test yang mengunci periode menimpanya lewat `ubah`.
         periode_dapat_ditulis: [P1, P2, P3],
         deviasi_pk: { dapat_dinilai: false, ada: false, alasan_diperlukan: false, alasan_terisi: false, skor_periode_terakhir: null, target_pk: null, periode_id: null },
-        pengajuan: { siap: true, alasan: [] },
-        versi_pengajuan: null,
+        pengajuan: { petunjuk_akses: null, siap: true, alasan: [] },
+        versi_pengajuan: null, catatan_pengembalian: null,
         can: { view: true, update: false, submit: false },
         ...ubah,
     };
@@ -211,7 +211,7 @@ it('menampilkan kegiatan tiap periode sebagai tabel dan menandai anggaran yang b
     expect(within(workshop).getByText('P — Pembilang')).toBeTruthy();
     expect(within(workshop).getByText('Menambah')).toBeTruthy();
     expect(within(workshop).getByText(/^Rp\s1\.500\.000$/)).toBeTruthy();
-    fireEvent.click(within(workshop).getByRole('button', { name: 'Aksi kegiatan Workshop' }));
+    fireEvent.click(within(workshop).getByRole('button', { name: 'Aksi kegiatan Workshop (Triwulan I)' }));
     expect(within(screen.getByRole('menu')).getAllByRole('menuitem').map((item) => [item.textContent, item.getAttribute('href')])).toEqual([
         ['Catat rencana', '/rencana-aksi/ra-1/kegiatan/keg-1'],
         ['Catat realisasi', '/rencana-aksi/ra-1/kegiatan/keg-1/realisasi'],

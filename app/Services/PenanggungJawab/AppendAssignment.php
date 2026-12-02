@@ -9,6 +9,7 @@ use App\Models\SasaranStrategis;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Authorization\PermissionCatalog;
 use App\Services\Authorization\ResolveLockedActor;
 use App\Support\AuditReason;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -106,7 +107,7 @@ class AppendAssignment
 
         return [
             'assignment' => $assignment,
-            'warning' => $readiness['complete'] ? null : 'Hak kerja PJ belum lengkap: '.implode(', ', $readiness['missing']).'. Penugasan tidak memberikan permission; kelola izin melalui pengelolaan akses.',
+            'warning' => $readiness['complete'] ? null : 'Hak kerja PJ belum lengkap: '.implode(', ', array_map(fn (string $kode): string => PermissionCatalog::LABEL_IZIN_UNIT[$kode], $readiness['missing'])).'. Penugasan tidak memberikan permission; kelola izin melalui pengelolaan akses.',
         ];
     }
 

@@ -28,7 +28,8 @@ use stdClass;
  *
  * Caller aktual: `DaftarKegiatanRencanaAksi` (total live halaman RA) dan
  * `AjukanRencanaAksi` (total yang dibekukan ke snapshot versi dengan
- * `tahapRaSaja: true`). Service ini baca-saja tanpa lock, transaksi, maupun
+ * `tahapRaSaja: true`), serta `SubmitPengukuran` yang membekukan hasil
+ * `kegiatanBersama` pada klaim versi pengukuran (Q92). Service ini baca-saja tanpa lock, transaksi, maupun
  * audit; snapshot versi yang sudah dibekukan tidak dihitung ulang.
  * Penjumlahan dilakukan di database agar tidak memuat seluruh kegiatan ke memori.
  */

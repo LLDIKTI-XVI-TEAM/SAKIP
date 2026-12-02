@@ -16,6 +16,7 @@ use App\Models\RencanaAksiVersi;
 use App\Models\StatusCapaian;
 use App\Models\User;
 use App\Services\Authorization\PermissionResolver;
+use App\Services\Jadwal\PilihanJadwalPelaporan;
 use Brick\Math\BigDecimal;
 use Closure;
 use Illuminate\Database\Query\Builder;
@@ -50,11 +51,12 @@ class PembacaRekapIndikatorPeriode
             abort_unless($actor && $this->izin->allows($actor, 'laporan:read'), 403);
             $canExport = $this->izin->allows($actor, 'laporan:ekspor');
             abort_if($terimaBaris !== null && ! $canExport, 403);
-            $jadwalQuery = JadwalTahunan::with('renstra:id,nama')->whereIn('status', ['aktif', 'ditutup']);
+            $pemilih = app(PilihanJadwalPelaporan::class);
+            $jadwalQuery = JadwalTahunan::with(['renstra:id,nama', 'periode.periode'])->whereIn('status', ['aktif', 'ditutup']);
             $pilihan = (clone $jadwalQuery)->orderByDesc('tahun')->orderBy('id')->limit(100)->get();
             $jadwal = isset($filter['jadwal_id'])
                 ? (clone $jadwalQuery)->findOrFail($filter['jadwal_id'])
-                : (clone $jadwalQuery)->when(isset($filter['tahun']), fn ($q) => $q->where('tahun', $filter['tahun']))->orderByDesc('tahun')->orderBy('id')->first();
+                : $pemilih->jadwal((clone $jadwalQuery)->when(isset($filter['tahun']), fn ($q) => $q->where('tahun', $filter['tahun'])));
             if ($jadwal && ! $pilihan->contains('id', $jadwal->id)) {
                 $pilihan->push($jadwal);
             }
@@ -93,7 +95,8 @@ class PembacaRekapIndikatorPeriode
             return [
                 'filters' => ['jadwal_id' => $jadwal?->id ?? '', 'periode_id' => $filter['periode_id'] ?? ''],
                 'jadwal' => $jadwal ? [...$jadwal->only(['id', 'tahun', 'status']), 'renstra' => $jadwal->renstra->nama] : null,
-                'pilihan_jadwal' => $pilihan->map(fn ($j) => ['id' => $j->id, 'label' => $j->tahun." \u{00B7} ".$j->renstra->nama])->all(),
+                'pilihan_jadwal' => $pilihan->map(fn ($j) => ['id' => $j->id, 'label' => $j->tahun." \u{00B7} ".$j->renstra->nama,
+                    'periode' => $pemilih->pilihanPeriode($j)])->all(),
                 'pilihan_periode' => $periode->map(fn ($p) => ['id' => $p->periode_id, 'nama' => $p->periode->nama])->all(),
                 'baris' => $data, 'pagination' => $pagination,
                 'can' => ['ekspor' => $canExport], 'ada_data_ekspor' => $adaData, 'unit_dibatasi' => $dibatasi,

@@ -89,6 +89,7 @@ it("unit lookup yang gagal memberi feedback dan dapat dicoba lagi", async () => 
     render(<EffectivePermissionIndex {...props} />);
     await userEvent.setup().click(screen.getByRole("combobox", { name: "Konteks pemeriksaan" }));
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Unit belum dapat dimuat. Coba cari kembali.");
+    expect(screen.queryByText("Tidak ada unit yang cocok.")).toBeNull();
     await userEvent.setup().click(screen.getByRole("button", { name: "Cari" }));
     expect(await screen.findByRole("option", { name: "Unit B (nonaktif)" })).toBeTruthy();
 });
@@ -96,11 +97,15 @@ it("pencarian unit dimulai setelah interaksi tanpa request kosong saat mount", a
     const lookup = vi.mocked(fetch);
     render(<EffectivePermissionIndex {...props} />);
     expect(lookup).not.toHaveBeenCalled();
+    expect(screen.getByText("Cari unit untuk konteks pemeriksaan")).toBeTruthy();
+    expect(screen.queryByText("Tidak ada unit yang cocok.")).toBeNull();
     expect(screen.getByRole("option", { name: "Unit A" })).toBeTruthy();
     await userEvent.setup().type(screen.getByRole("searchbox", { name: "Cari unit" }), "Diagnosis{Enter}");
     expect(lookup).toHaveBeenCalledTimes(1);
     expect(String(lookup.mock.calls[0][0])).toContain("q=Diagnosis&page=1");
     await waitFor(() => expect(screen.queryByText("Memuat unit…")).toBeNull());
+    expect(screen.getByText("Tidak ada unit yang cocok.")).toBeTruthy();
+    expect(screen.queryByText("Cari unit untuk konteks pemeriksaan")).toBeNull();
 });
 
 it("pencarian baru menggantikan request unit pending dan mengabaikan respons lama", async () => {

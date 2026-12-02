@@ -4,6 +4,7 @@ import { router } from '@inertiajs/react';
 import { http } from '@inertiajs/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PengukuranEdit from '@/Pages/Pengukuran/Edit';
+import VerifikasiShow from '@/Pages/Verifikasi/Show';
 import type { Pengukuran } from '@/Pages/Pengukuran/types';
 
 vi.mock('@inertiajs/react', async (importOriginal) => {
@@ -28,7 +29,7 @@ const pengukuran: Pengukuran = {
             pemenuhan: { terpenuhi: false, mode_terpenuhi: [], mode_kurang: ['file'], mode_dikecualikan: [], alasan_pengecualian: null } },
         { id: 'dokumentasi', nama: 'Dokumentasi kegiatan', wajib: false, semua_mode_wajib: false, izinkan_file: true, izinkan_tautan: true, izinkan_teks: true,
             format_diizinkan: 'pdf,jpg', ukuran_maks_kb: 2048,
-            pemenuhan: { terpenuhi: true, mode_terpenuhi: ['tautan'], mode_kurang: [], mode_dikecualikan: [], alasan_pengecualian: null } },
+            pemenuhan: { terpenuhi: true, mode_terpenuhi: ['tautan'], mode_kurang: ['file', 'teks'], mode_dikecualikan: [], alasan_pengecualian: null } },
     ],
     can: { view: true, evidence: true, uploadEvidence: true, update: true, submit: true, verify: false, ratify: false, return: false },
     penugasan_indikator: {
@@ -88,8 +89,8 @@ describe('Tata letak Pengisian Pengukuran', () => {
         expect(within(pemberitahuan).getByText('Formulir hanya dapat dibaca sesuai status dan izin akses Anda.')).toBeTruthy();
     });
 
-    it('menampilkan status persyaratan bukti sebagai badge dan mode tanpa istilah internal', () => {
-        render(<PengukuranEdit pengukuran={pengukuran} />);
+    it.each([['pengisian', PengukuranEdit], ['reviu', VerifikasiShow]] as const)('menampilkan status bukti tanpa kekurangan mode alternatif yang sudah terpenuhi pada %s', (_halaman, Halaman) => {
+        render(<Halaman pengukuran={pengukuran} />);
         const persyaratan = screen.getByRole('list', { name: 'Pemenuhan persyaratan bukti' });
         const laporan = within(persyaratan).getByText('Laporan capaian').closest('li') as HTMLElement;
         expect(within(laporan).getByText('Wajib')).toBeTruthy();
@@ -98,6 +99,7 @@ describe('Tata letak Pengisian Pengukuran', () => {
         const dokumentasi = within(persyaratan).getByText('Dokumentasi kegiatan').closest('li') as HTMLElement;
         expect(within(dokumentasi).getByText('Opsional')).toBeTruthy();
         expect(within(dokumentasi).getByText('Terpenuhi')).toBeTruthy();
+        expect(within(dokumentasi).queryByText(/Kurang:/)).toBeNull();
         const tersimpan = screen.getByRole('list', { name: 'Bukti dukung tersimpan' });
         expect(within(tersimpan).getByRole('link', { name: /Buka tautan/ }).getAttribute('href')).toBe('https://contoh.go.id/dokumentasi');
         expect(document.body.textContent).not.toMatch(/\((file|tautan|teks)\)/);

@@ -24,7 +24,7 @@ class HalamanRekomendasiTest extends TestCase
         $this->actingAs($this->userWithRole('perencanaan'))->get('/rekomendasi')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Rekomendasi/Index')
             ->where('filters', ['jadwal_id' => $this->jadwal->id, 'periode_id' => $this->pengukuran->periode_id])
-            ->where('pilihan_jadwal.0.periode.0.id', $this->pengukuran->periode_id)
+            ->where('pilihan_jadwal.0.periode.0', ['id' => $this->pengukuran->periode_id, 'nama' => 'Triwulan I', 'belum_dibuka' => false])
             ->where('persetujuan_cadangan', true)
             ->has('rekomendasi', 1)
             ->where('rekomendasi.0.indikator', ['id' => $this->pengukuran->indikator_id, 'kode' => 'I-UJI', 'nama' => 'Indikator Uji', 'unit' => 'Unit Pengujian'])

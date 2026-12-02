@@ -101,8 +101,8 @@ const RENCANA_AKSI: RencanaAksiShowProps = {
     },
     koreksi: { aktif: false, periode_ids: [] },
     periode_dapat_ditulis: ['per-f4-1'],
-    pengajuan: { siap: true, alasan: [] },
-    versi_pengajuan: null,
+    pengajuan: { petunjuk_akses: null, siap: true, alasan: [] },
+    versi_pengajuan: null, catatan_pengembalian: null,
     can: { view: true, update: true, submit: false },
 };
 

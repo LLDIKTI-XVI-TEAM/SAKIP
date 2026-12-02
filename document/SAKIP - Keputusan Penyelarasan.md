@@ -98,6 +98,12 @@ Keputusan ini menggantikan baseline lama yang hanya mendefinisikan lima role (`s
 
 **Keputusan 15 November 2026 (Q91)** menetapkan bahwa larangan membuat 2025 sebagai baris Jadwal/Pengukuran diverifikasi sebagai aturan pengisian data saat UAT tanpa penjaga di kode, dan bahwa basis kumulatif realisasi rasio antarperiode (Q8) adalah aturan definisi indikator, bukan validasi sistem.
 
+**Keputusan 29 November 2026 (Q92)** menetapkan bahwa pengajuan pengukuran dan Rencana Aksi membekukan sasaran strategis dari master saat pengajuan, bahwa pengajuan pengukuran juga membekukan anggaran setiap kegiatan yang diklaim dan penanda kegiatan bersama yang dihitung saat itu, dan bahwa versi yang terbentuk sebelum Q92 tetap ditulis "Tidak tercatat pada versi ini" tanpa backfill.
+
+**Keputusan 29 November 2026 (Q93)** menetapkan catatan pengembalian dan buka kembali Rencana Aksi yang terikat versi pengajuan: alasan, nama pengembali atau pembuka kembali, waktu, dan nomor versi tampil kepada pembaca yang berhak membaca Rencana Aksi tersebut tanpa izin `audit:read`, tanpa membuka akses audit umum.
+
+**Keputusan 30 November 2026 (Q94)** menetapkan aturan bawaan jadwal dan periode pelaporan pada Rekomendasi, Rekap, dan Dokumen Resmi: jadwal aktif berjendela terbuka hari ini didahulukan, lalu tahun berjalan, tahun lampau terdekat, dan tahun mendatang terdekat; periode berjendela terbuka didahulukan, lalu periode terakhir yang sudah dimulai, lalu periode pertama.
+
 Prinsip penyelarasan yang tetap berlaku:
 
 - Q4 mengikuti perubahan PM pada `d04ae5e`. Klarifikasi langsung pengguna menetapkan pengingat **hanya H-7, H-3, H-1**; scheduler yang berjalan harian tidak berarti pesan dikirim setiap hari.
@@ -2795,6 +2801,54 @@ Traceability: Q46 §46.1 butir 3 dan catatan Q32.8 di dokumen ini; PRD §12.6 da
 2. **Basis kumulatif rasio antarperiode (K14).** Ketentuan bahwa realisasi memakai basis waktu/populasi yang sebanding dengan target kumulatif (Q8; US/ISS-07.01 AC-6) adalah aturan definisi indikator yang disusun Perencanaan, bukan validasi sistem. Yang ditegakkan sistem hanya larangan menjumlahkan persentase antarperiode.
 
 Traceability: Q8, Q32.7, US/ISS-03.05, US/ISS-07.01 AC-6, ISS-15.01. Status implementasi: tidak ada perubahan kode. Butir 1 belum diverifikasi karena UAT ISS-15.01 belum berjalan; butir 2 dibuktikan sebatas bagian yang ditegakkan sistem oleh `CanonicalPengukuranTest::test_rasio_antarperiode_tidak_menjumlah_persen`. Status keputusan: keputusan PM 15 November 2026.
+
+---
+
+# Keputusan Q92: Sasaran, Anggaran, dan Kegiatan Bersama pada Snapshot Pengajuan
+
+**Keputusan PM: 29 November 2026 (WITA)** oleh `Diyoncrz18` atas [K1-K4 issue #279](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/279#issuecomment-7317363104), menindaklanjuti [K4 #177](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/177#issuecomment-6438390296) butir 3 dan [K7 #179](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/179#issuecomment-6476048514).
+
+Rekap kinerja dan ekspornya (ISS-10.03) hanya membaca versi yang disahkan dan tidak mengisi kekosongan dari master atau dari Rencana Aksi hidup (K4 #177). Producer snapshot pengajuan belum menyimpan sasaran, anggaran kegiatan, dan penanda kegiatan bersama, sehingga setiap versi baru tampil "Tidak tercatat pada versi ini". Karena versi imutabel, kekurangan ini harus ditutup sebelum jendela pengisian TW IV 2026 dibuka.
+
+1. **Sumber sasaran (K1, opsi A).** Pengajuan pengukuran (`pengukuran_versi.snapshot.sasaran`) dan pengajuan Rencana Aksi (`rencana_aksi_versi.snapshot.sasaran`) membekukan `{id, kode, deskripsi}` sasaran strategis indikator dari master pada saat pengajuan. Perubahan master sesudahnya tidak mengubah versi. `jadwal_snapshot` tidak ditambah kolom sasaran dan tidak ada migrasi.
+2. **Anggaran dan kegiatan bersama (K2).** Setiap klaim yang dibekukan pada `pengukuran_versi.snapshot.klaim` memuat `kegiatan.anggaran` (string rupiah bulat atau `null`; kunci selalu ditulis agar "belum diisi" dapat dibedakan dari "tidak tercatat") dan `kegiatan_bersama` (boolean). Penanda kegiatan bersama dihitung saat pengajuan dengan definisi yang sama dengan halaman Rencana Aksi (kegiatan yang diklaim lebih dari satu IKU dari seluruh sumber klaim, Q42 §42.2 butir 4), lalu dibekukan dan tidak dihitung ulang.
+3. **Versi lama (K3).** Versi yang terbentuk sebelum Q92 tidak memiliki kunci tersebut dan tetap ditulis "Tidak tercatat pada versi ini" pada rekap dan ekspor. Tidak ada backfill, karena trigger imutabel menolak perubahan versi. Angka lengkap untuk periode yang sudah disahkan hanya dapat diperoleh lewat buka-kembali lalu pengajuan ulang (versi baru), sebagai keputusan operasional.
+4. **Pencatatan (K4).** K1-K3 dicatat sebagai Q92 dan bentuk kuncinya dicatat di Data Model §2.20a dan §2.34 sebelum producer diubah (Data Model §2.34).
+
+Traceability: issue #279; K4 #177; K7 #179; Q42 §42.2 butir 4 dan 6; Data Model §2.20a, §2.26, §2.34; Acuan Keluaran Excel A3, A12, B2; US/ISS-05.03, US/ISS-07.03, US/ISS-10.02, US/ISS-10.03, US/ISS-10.05. Status implementasi: producer `SubmitPengukuran` dan `AjukanRencanaAksi` diperbarui melalui issue #279; pembaca rekap dan ekspor tidak berubah. Bukti otomatis berada pada `SnapshotPengajuanKonteksTest`, `RencanaAksiSnapshotSasaranTest`, dan `RekapIndikatorPeriodeTest::test_baris_belum_disahkan_membaca_sasaran_dari_versi_ra_disahkan_bukan_master` (baris belum disahkan membaca sasaran dari versi Rencana Aksi disahkan). Status keputusan: keputusan PM 29 November 2026.
+
+---
+
+# Keputusan Q93: Catatan Pengembalian dan Buka Kembali Rencana Aksi Terikat Versi
+
+**Keputusan PM: 29 November 2026 (WITA)** oleh `Diyoncrz18` atas Q-PM1 [issue #283](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/283), dicatat pada [review PR #287](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/pull/287#issuecomment-7257247186) butir B1.
+
+Issue #283 mengusulkan Q-PM1 agar PIC tidak lagi menebak alasan Rencana Aksi dikembalikan, mengikuti pola catatan pada pengukuran. Alasan pengembalian dan buka kembali selama ini hanya tersimpan di audit, sehingga hanya terbaca oleh pemegang `audit:read`.
+
+1. **Cakupan (a).** Catatan pengembalian Rencana Aksi masuk scope #283 dan dikerjakan pada PR #287.
+2. **Sumber catatan.** Catatan diproyeksikan dari audit berhasil `rencana_aksi.kembalikan` atau `rencana_aksi.buka_kembali` pada Rencana Aksi yang sama dengan `nilai_baru.versi_pengajuan_id` sama dengan versi yang dirujuk. Bila ada lebih dari satu, yang terbaru dipakai. Snapshot versi tidak ditulis ulang dan tidak ada migrasi. Label dibedakan: "Catatan pengembalian" untuk kembalikan dan "Alasan dibuka kembali" untuk buka kembali.
+3. **Versi yang dirujuk.** Halaman kerja Rencana Aksi berstatus Dikembalikan menampilkan catatan versi pengajuan terbaru. Reviu pengajuan ulang terbaru menampilkan catatan versi pendahulunya sebagai konteks perbaikan. Reviu versi histori menampilkan catatan versinya sendiri. Catatan versi lain tidak pernah dipakai. Versi pertama tanpa pendahulu tidak menampilkan kartu catatan. Bila catatan yang diperlukan tidak ditemukan, halaman menyatakan catatan tidak tersedia tanpa menebak dari notifikasi.
+4. **Pembaca (b).** Alasan, nama pengembali atau pembuka kembali, waktu, dan nomor versi tampil kepada setiap pengguna yang berhak membaca Rencana Aksi atau versi tersebut, termasuk Pimpinan, tanpa izin `audit:read`. Hanya keempat isian itu yang dikirim; `dasar_izin`, `nilai_baru`, dan isian audit lain tidak dikirim, dan Q93 tidak memberi akses audit umum.
+
+Traceability: issue #283 (Q-PM1, AC-2); [review PR #287](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/pull/287#issuecomment-7257247186) B1; Q43 §43.2 (alasan wajib kembalikan dan buka kembali); Workflow addendum issue #283; US/ISS-05.04, US/ISS-05.06. Status implementasi: PR #287 (`CatatanPengembalian` service dan komponen). Bukti otomatis berada pada `CatatanPengembalianTest`, `RencanaAksiReview.test.tsx`, dan `RencanaAksiBukaKembali.test.tsx`. Status keputusan: keputusan PM 29 November 2026.
+
+---
+
+# Keputusan Q94: Bawaan Jadwal dan Periode Pelaporan
+
+**Keputusan PM: 30 November 2026 (WITA)** oleh `Diyoncrz18` atas K1 tindak lanjut [review PR #287](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/pull/287#issuecomment-7257247186) butir M1, menetapkan butir 1 [issue #283](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/283).
+
+Issue #283 mengusulkan bawaan "jadwal yang memuat tanggal hari ini, atau jadwal aktif dengan periode berjalan". Aturan di bawah ini disetujui sesuai implementasi `PilihanJadwalPelaporan` pada PR #287. Tanggal acuan adalah tanggal bisnis Asia/Makassar (`app.business_timezone`).
+
+1. **Filter eksplisit.** Jadwal dan periode yang dipilih pengguna lewat filter tetap didahulukan setelah divalidasi; aturan bawaan hanya berlaku bila filter kosong.
+2. **Kandidat jadwal.** Hanya jadwal berstatus aktif atau ditutup; jadwal draf tidak pernah dipilih.
+3. **Bawaan jadwal.** (a) Jadwal aktif yang memiliki periode dengan jendela pengisian memuat tanggal hari ini; bila lebih dari satu tahun, tahun terbesar. (b) Bila tidak ada, jadwal tahun kalender berjalan, lalu tahun lampau terdekat, lalu tahun mendatang terdekat. Bila masih seri, identitas terkecil.
+4. **Bawaan periode** (Rekomendasi dan Dokumen Resmi jenis Triwulan). (a) Pada jadwal aktif, periode pertama menurut urutan yang jendela pengisiannya memuat tanggal hari ini. (b) Bila tidak ada, atau jadwal sudah ditutup, periode dengan tanggal mulai pengisian paling akhir di antara periode yang sudah dimulai. (c) Bila belum ada yang dimulai, periode pertama menurut urutan. Periode yang jendelanya belum dimulai diberi petunjuk "Jendela pengisian periode ini belum dibuka." Jadwal tanpa periode menampilkan keadaan kosong.
+5. **Rekap dan Rencana Aksi.** Rekap tetap menampilkan seluruh periode efektif tanpa periode bawaan. Dokumen Resmi jenis Rencana Aksi bersifat tahunan dan tidak memerlukan periode.
+6. **Sekali Terapkan.** Pada Rekap dan Dokumen Resmi, pilihan periode mengikuti jadwal yang sedang dipilih sebelum sekali Terapkan. Ekspor dan unggah tetap memakai konteks yang sudah diterapkan di server.
+7. **Konteks baca.** Pemilihan bawaan hanya menentukan konteks baca; tidak memberi izin mengisi dan tidak mengubah jendela pengisian.
+
+Traceability: issue #283 butir 1; [review PR #287](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/pull/287#issuecomment-7257247186) M1; Workflow §17, §25, dan addendum issue #283; US/ISS-09.01, US/ISS-10.02, US/ISS-10.05. Status implementasi: PR #287 (`PilihanJadwalPelaporan`, `IndexRekomendasi`, `PembacaRekapIndikatorPeriode`, `TampilkanDokumenResmi`). Bukti otomatis berada pada `DefaultJadwalPelaporanTest`. Status keputusan: keputusan PM 30 November 2026.
 
 ---
 
