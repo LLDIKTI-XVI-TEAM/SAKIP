@@ -71,8 +71,11 @@ range `typescript-eslint` yang diperiksa belum mencakup TypeScript 7 proyek.
 Pemeriksaan tipe tetap menjadi job TypeScript (`bun run typecheck`). Dependency
 lint merupakan dev dependency dan tidak diimpor oleh aplikasi.
 
-`minimatch` dikunci pada 11.0.1 untuk
-[GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249). Versi ESLint dan
+`minimatch` dikunci pada 11.0.10 untuk
+[GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249),
+[GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw),
+[GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), dan
+[GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75). Versi ESLint dan
 parser Babel dipertahankan. Patch Bun hanya menambahkan default export ESM
 beserta deklarasi tipenya agar consumer lint existing tetap kompatibel;
 algoritma matcher versi patched tidak diubah. `bun install --frozen-lockfile`

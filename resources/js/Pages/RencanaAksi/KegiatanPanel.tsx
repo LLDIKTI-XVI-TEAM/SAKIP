@@ -234,7 +234,7 @@ export default function KegiatanPanel({ rencanaAksiId, periode, komponen, terkun
                                                                     { key: 'realisasi', label: 'Catat realisasi', icon: ClipboardCheck, href: `/rencana-aksi/${rencanaAksiId}/kegiatan/${row.kegiatan_id}/realisasi` },
                                                                 ]}
                                                                 trigger={<MoreHorizontal className="h-4 w-4" aria-hidden="true" />}
-                                                                triggerLabel={`Aksi kegiatan ${row.nama}`}
+                                                                triggerLabel={`Aksi kegiatan ${row.nama} (${item.nama ?? 'Periode'})`}
                                                                 triggerClassName="h-8 w-8 px-0"
                                                             />
                                                         )}

@@ -2806,7 +2806,7 @@ Traceability: Q8, Q32.7, US/ISS-03.05, US/ISS-07.01 AC-6, ISS-15.01. Status impl
 
 # Keputusan Q92: Sasaran, Anggaran, dan Kegiatan Bersama pada Snapshot Pengajuan
 
-**Keputusan PM: 29 November 2026 (WITA)** oleh `Diyoncrz18` atas K1-K4 [issue #279](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/279), menindaklanjuti [K4 #177](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/177#issuecomment-6438390296) butir 3 dan [K7 #179](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/179#issuecomment-6476048514).
+**Keputusan PM: 29 November 2026 (WITA)** oleh `Diyoncrz18` atas [K1-K4 issue #279](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/279#issuecomment-7317363104), menindaklanjuti [K4 #177](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/177#issuecomment-6438390296) butir 3 dan [K7 #179](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/179#issuecomment-6476048514).
 
 Rekap kinerja dan ekspornya (ISS-10.03) hanya membaca versi yang disahkan dan tidak mengisi kekosongan dari master atau dari Rencana Aksi hidup (K4 #177). Producer snapshot pengajuan belum menyimpan sasaran, anggaran kegiatan, dan penanda kegiatan bersama, sehingga setiap versi baru tampil "Tidak tercatat pada versi ini". Karena versi imutabel, kekurangan ini harus ditutup sebelum jendela pengisian TW IV 2026 dibuka.
 
@@ -2815,7 +2815,7 @@ Rekap kinerja dan ekspornya (ISS-10.03) hanya membaca versi yang disahkan dan ti
 3. **Versi lama (K3).** Versi yang terbentuk sebelum Q92 tidak memiliki kunci tersebut dan tetap ditulis "Tidak tercatat pada versi ini" pada rekap dan ekspor. Tidak ada backfill, karena trigger imutabel menolak perubahan versi. Angka lengkap untuk periode yang sudah disahkan hanya dapat diperoleh lewat buka-kembali lalu pengajuan ulang (versi baru), sebagai keputusan operasional.
 4. **Pencatatan (K4).** K1-K3 dicatat sebagai Q92 dan bentuk kuncinya dicatat di Data Model §2.20a dan §2.34 sebelum producer diubah (Data Model §2.34).
 
-Traceability: issue #279; K4 #177; K7 #179; Q42 §42.2 butir 4 dan 6; Data Model §2.20a, §2.26, §2.34; Acuan Keluaran Excel A3, A12, B2; US/ISS-05.03, US/ISS-07.03, US/ISS-10.02, US/ISS-10.03, US/ISS-10.05. Status implementasi: producer `SubmitPengukuran` dan `AjukanRencanaAksi` diperbarui melalui issue #279; pembaca rekap dan ekspor tidak berubah. Bukti otomatis berada pada `SnapshotPengajuanKonteksTest` dan `RencanaAksiSnapshotSasaranTest`. Status keputusan: keputusan PM 29 November 2026.
+Traceability: issue #279; K4 #177; K7 #179; Q42 §42.2 butir 4 dan 6; Data Model §2.20a, §2.26, §2.34; Acuan Keluaran Excel A3, A12, B2; US/ISS-05.03, US/ISS-07.03, US/ISS-10.02, US/ISS-10.03, US/ISS-10.05. Status implementasi: producer `SubmitPengukuran` dan `AjukanRencanaAksi` diperbarui melalui issue #279; pembaca rekap dan ekspor tidak berubah. Bukti otomatis berada pada `SnapshotPengajuanKonteksTest`, `RencanaAksiSnapshotSasaranTest`, dan `RekapIndikatorPeriodeTest::test_baris_belum_disahkan_membaca_sasaran_dari_versi_ra_disahkan_bukan_master` (baris belum disahkan membaca sasaran dari versi Rencana Aksi disahkan). Status keputusan: keputusan PM 29 November 2026.
 
 ---
 

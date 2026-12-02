@@ -3542,6 +3542,8 @@ Catatan tindak lanjut review (18 Oktober 2026): tautan Kelola klaim ditahan saat
 
 > **Status implementasi, audit traceability gelombang 3 (2026-11-14):** centang menunjukkan bukti test otomatis di `development` `eadfabf2`, bukan persetujuan QA/UAT, merge, atau deployment. Test: AC-6/TEST-6 `PelaksanaanKegiatanTest::test_gerbang_terlaksana_memakai_union_persyaratan_global_dan_indikator_yang_diklaim` (persyaratan tahap `kegiatan` yang kurang ditolak 422 dan diaudit, RAB tahap `kegiatan_perencanaan` tidak ikut, dengan kontrol positif) dan `RencanaAksiPerencanaanKegiatanTest::test_tahap_pelaksanaan_kegiatan_tidak_tercampur_dengan_tahap_perencanaan`.
 
+> **Perbaikan bug issue #282 butir A (2026-11-29):** pesan kesiapan dan penolakan pengajuan untuk kegiatan yang belum beranggaran atau belum memenuhi persyaratan perencanaan menyebut periode kegiatan, sehingga salinan Q49 bernama sama menghasilkan satu butir per kegiatan yang dapat dibedakan; label aksi baris kegiatan di halaman RA memuat periode. Bukti: `RencanaAksiPerencanaanKegiatanTest::test_kegiatan_bernama_sama_di_dua_periode_menghasilkan_satu_butir_kesiapan_per_kegiatan_beserta_periodenya`, Vitest `RencanaAksiAjukan.test.tsx` (alasan kembar setelah render ulang) dan `KlaimKegiatan.test.tsx` (label aksi unik). AC tidak berubah; belum merge dan belum UAT. Butir B (rentang tanggal rencana) menunggu keputusan PM dan tidak dikerjakan.
+
 #### Acceptance Criteria (QA/UAT)
 
 - [x] **AC-1:** Given kegiatan dibuat atau diubah, When `anggaran` kosong, Then ditolak; When diisi, Then harus rupiah nonnegatif; `0` sah dan kegiatan beranggaran nol tetap dapat diklaim. *(Q42 §42.2 butir 1–2)*
