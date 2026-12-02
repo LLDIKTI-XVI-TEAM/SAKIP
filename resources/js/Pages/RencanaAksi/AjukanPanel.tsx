@@ -89,8 +89,9 @@ export default function AjukanPanel({ rencanaAksiId, expectedVersi, pengajuan, c
                         <div className="rounded-lg border border-warning/30 bg-warning/10 p-4 text-warning-dark">
                             <p className="font-semibold">Pengajuan belum dapat dilakukan</p>
                             <ul className="mt-2 list-disc space-y-1 pl-5">
-                                {pengajuan.alasan.map((alasan) => (
-                                    <li key={alasan}>{alasan}</li>
+                                {/* Teks alasan bisa kembar; key berindeks mencegah React menggandakan butir saat render ulang. */}
+                                {pengajuan.alasan.map((alasan, index) => (
+                                    <li key={`${index}-${alasan}`}>{alasan}</li>
                                 ))}
                             </ul>
                         </div>

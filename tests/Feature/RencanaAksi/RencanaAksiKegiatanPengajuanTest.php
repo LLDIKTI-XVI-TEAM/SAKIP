@@ -107,9 +107,18 @@ class RencanaAksiKegiatanPengajuanTest extends TestCase
             'nama' => 'Kegiatan basi', 'created_by' => $fixture['pic']->id]);
         KlaimKegiatan::create(['rencana_aksi_id' => $header->id, 'kegiatan_id' => $kegiatan->id, 'arah_dampak' => 'menambah',
             'sumber_klaim' => 'rencana_aksi', 'created_by' => $fixture['pic']->id, 'created_at' => now()]);
+        // Salinan Q49 bernama sama di periode lain: tiap butir harus menyebut periodenya.
+        $asingLain = Periode::create(['nama' => 'Periode Asing Lain', 'urutan' => 10, 'aktif' => true, 'is_nilai_akhir' => false]);
+        $salinan = Kegiatan::create(['unit_id' => $fixture['unit']->id, 'tahun' => 2026, 'periode_id' => $asingLain->id,
+            'nama' => 'Kegiatan basi', 'created_by' => $fixture['pic']->id]);
+        KlaimKegiatan::create(['rencana_aksi_id' => $header->id, 'kegiatan_id' => $salinan->id, 'arah_dampak' => 'menambah',
+            'sumber_klaim' => 'rencana_aksi', 'created_by' => $fixture['pic']->id, 'created_at' => now()]);
 
         $this->ajukan($fixture['pic'], $header)->assertSessionHasErrors('pengajuan');
-        $this->assertStringContainsString('Kegiatan basi', session('errors')->first('pengajuan'));
+        $pesan = session('errors')->get('pengajuan');
+        foreach (['Periode Asing', 'Periode Asing Lain'] as $periode) {
+            $this->assertContains("Klaim kegiatan \"Kegiatan basi\" ({$periode}) tidak cocok dengan konteks beku terbaru rencana aksi; hapus atau perbaiki klaim tersebut.", $pesan);
+        }
         $this->assertDatabaseCount('rencana_aksi_versi', 0);
     }
 

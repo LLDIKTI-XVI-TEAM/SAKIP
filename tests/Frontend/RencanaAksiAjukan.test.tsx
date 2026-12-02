@@ -150,6 +150,14 @@ describe('pengajuan rencana aksi di halaman Show', () => {
         expect(screen.getByRole<HTMLButtonElement>('button', { name: TOMBOL_AJUKAN }).disabled).toBe(true);
     });
 
+    it('alasan kembar tetap tampil sebanyak datanya setelah render ulang', () => {
+        const kembar = 'Kegiatan "Bimtek" belum memenuhi persyaratan perencanaan kegiatan: RAB.';
+        const { rerender } = render(<RencanaAksiShow rencanaAksi={buatPayload({ pengajuan: { siap: false, alasan: ['Anggaran kegiatan "Rapat" belum diisi.', kembar, kembar] } })} />);
+        rerender(<RencanaAksiShow rencanaAksi={buatPayload({ pengajuan: { siap: false, alasan: [kembar, kembar] } })} />);
+
+        expect(screen.getAllByRole('listitem').map((butir) => butir.textContent)).toEqual([kembar, kembar]);
+    });
+
     it('membuka modal lalu mengirim expected_versi ke route ajukan', async () => {
         const user = userEvent.setup();
         render(<RencanaAksiShow rencanaAksi={buatPayload()} />);
