@@ -1304,6 +1304,8 @@ _Status implementasi: lihat ISS-02.05; AC-4 adalah arsip/never-delete, bukan pen
 
 ### US-06.01 · Pencatatan Rencana Kegiatan Unit
 
+> **Q95 (2 Desember 2026, issue #294):** tanggal rencana kegiatan bersifat opsional; bila diisi, wajib berada di dalam rentang tanggal periode kegiatan pada tahun kegiatan dengan aturan yang sama seperti tanggal realisasi (Q70 §70.1 butir 3d). Diperiksa di server saat tambah kegiatan dari Rencana Aksi (periode utama) dan saat data rencana disimpan, termasuk data lama dan perubahan periode; data lama di luar rentang tetap terbaca. **Status implementasi (2026-12-03):** service bersama `RentangTanggalKegiatan` dipakai `TambahKegiatanRencanaAksi`, `SimpanKegiatan`, dan `CatatRealisasiKegiatan`. Bukti otomatis: `KegiatanRencanaAksiTest` (di luar rentang, batas inklusif dan kosong, rentang belum diatur) dan `KegiatanHttpTest::test_ubah_menolak_tanggal_rencana_di_luar_rentang_periode_tanpa_mengubah_data`. AC tidak berubah; belum merge dan belum UAT.
+
 > **Q74 (23 Oktober 2026):** menu Kegiatan dihapus; kegiatan dibuat dan diedit dari halaman kegiatan Rencana Aksi (US-06.09). Aturan isian kegiatan pada story ini tetap.
 
 > **Q42, Q49 (13 Oktober 2026):** `nama` kegiatan hingga 500 karakter dan `tujuan` opsional diterapkan oleh PR #97 (migrasi `2026_10_14_000001`, validasi request, dan form; Q49 §49.1). PR #97 tidak diperluas untuk anggaran: input, tampilan, dan penjumlahan anggaran dikerjakan pada US-06.08 (Q42 §42.6). Kegiatan juga ditambahkan dari halaman Rencana Aksi per periode melalui US-06.02 (Q42 §42.1 butir 2). Detail kegiatan tetap dibatasi unit (Q12, Q49 §49.3).
