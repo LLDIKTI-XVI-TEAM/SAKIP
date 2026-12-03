@@ -104,6 +104,8 @@ Keputusan ini menggantikan baseline lama yang hanya mendefinisikan lima role (`s
 
 **Keputusan 30 November 2026 (Q94)** menetapkan aturan bawaan jadwal dan periode pelaporan pada Rekomendasi, Rekap, dan Dokumen Resmi: jadwal aktif berjendela terbuka hari ini didahulukan, lalu tahun berjalan, tahun lampau terdekat, dan tahun mendatang terdekat; periode berjendela terbuka didahulukan, lalu periode terakhir yang sudah dimulai, lalu periode pertama.
 
+**Keputusan 2 Desember 2026 (Q95)** menetapkan bahwa tanggal rencana kegiatan, bila diisi, wajib berada di dalam rentang tanggal periode kegiatan pada tahun kegiatan dengan aturan yang sama seperti tanggal realisasi; diperiksa saat tambah kegiatan dari Rencana Aksi (periode utama) dan saat data rencana disimpan, sedangkan data lama di luar rentang tetap terbaca (issue #294, lanjutan butir B issue #282).
+
 Prinsip penyelarasan yang tetap berlaku:
 
 - Q4 mengikuti perubahan PM pada `d04ae5e`. Klarifikasi langsung pengguna menetapkan pengingat **hanya H-7, H-3, H-1**; scheduler yang berjalan harian tidak berarti pesan dikirim setiap hari.
@@ -2126,7 +2128,7 @@ Kesimpulan rapat yang tidak memerlukan keputusan baru:
 
 1. Setiap periode pada Master Periode menyimpan tanggal mulai dan tanggal selesai **tanpa tahun** (hari dan bulan), misalnya Triwulan I 1 Januari–31 Maret. Tanggal ini berlaku setiap tahun dan tidak diisi ulang di jadwal tahunan.
 2. Tanggal wajib diisi untuk periode aktif, tanggal mulai tidak setelah tanggal selesai dalam satu tahun kalender, dan periode aktif tidak saling tumpang tindih.
-3. Tanggal periode dipakai untuk: (a) keterangan pada tampilan periode, jadwal, Rencana Aksi, kegiatan, dan pengukuran; (b) validasi tanggal realisasi kegiatan, yang wajib berada di dalam rentang periode kegiatan pada tahun kegiatan (Q74 §74.2 butir 3); dan (c) batas awal jendela pengisian di jadwal (§70.2 butir 2).
+3. Tanggal periode dipakai untuk: (a) keterangan pada tampilan periode, jadwal, Rencana Aksi, kegiatan, dan pengukuran; (b) validasi tanggal realisasi kegiatan, yang wajib berada di dalam rentang periode kegiatan pada tahun kegiatan (Q74 §74.2 butir 3); (c) batas awal jendela pengisian di jadwal (§70.2 butir 2); dan (d) validasi tanggal rencana kegiatan, yang bila diisi wajib berada di dalam rentang periode kegiatan pada tahun kegiatan (ditambahkan Q95).
 4. Perubahan tanggal periode tidak mengubah jadwal maupun data yang sudah tersimpan; validasi memakai tanggal yang berlaku saat data disimpan.
 
 ## 70.2 Jadwal tahunan tanpa jendela reviu
@@ -2849,6 +2851,20 @@ Issue #283 mengusulkan bawaan "jadwal yang memuat tanggal hari ini, atau jadwal 
 7. **Konteks baca.** Pemilihan bawaan hanya menentukan konteks baca; tidak memberi izin mengisi dan tidak mengubah jendela pengisian.
 
 Traceability: issue #283 butir 1; [review PR #287](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/pull/287#issuecomment-7257247186) M1; Workflow §17, §25, dan addendum issue #283; US/ISS-09.01, US/ISS-10.02, US/ISS-10.05. Status implementasi: PR #287 (`PilihanJadwalPelaporan`, `IndexRekomendasi`, `PembacaRekapIndikatorPeriode`, `TampilkanDokumenResmi`). Bukti otomatis berada pada `DefaultJadwalPelaporanTest`. Status keputusan: keputusan PM 30 November 2026.
+
+---
+
+# Keputusan Q95: Tanggal Rencana Kegiatan di Dalam Rentang Periode
+
+**Keputusan PM: 2 Desember 2026 (WITA)** oleh `Diyoncrz18` atas butir B [issue #282](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/282) (temuan m4 uji end-to-end 28 November 2026), dicatat pada [issue #294](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/294). Mengubah Q70 §70.1 butir 3 dengan pemakaian baru tanggal periode (butir 3d). Opsi B (bebas dengan peringatan) ditolak karena kegiatan tetap tidak dapat direalisasikan pada tanggal rencananya; opsi C (realisasi mengikuti tanggal rencana) ditolak karena bertentangan dengan Q74 §74.2 butir 3 dan pelaporan per triwulan.
+
+1. **Aturan.** Tanggal rencana kegiatan bersifat opsional. Bila diisi, tanggal itu wajib berada di dalam rentang tanggal periode kegiatan pada tahun kegiatan (Q70 §70.1), dengan batas inklusif dan aturan yang sama seperti tanggal realisasi (Q74 §74.2 butir 3).
+2. **Pesan.** Di luar rentang: "Tanggal rencana harus di dalam rentang {periode} {tahun} ({mulai} sampai {selesai})." Rentang periode belum diatur di Master Periode: "Tanggal periode {periode} belum diatur di Master Periode." Galat berada pada field `tanggal_rencana`.
+3. **Titik pemeriksaan.** (a) Tambah kegiatan dari Rencana Aksi: tanggal rencana diperiksa terhadap periode utama; periode salinan (Q49 §49.2) tetap dibuat tanpa tanggal rencana. (b) Simpan data rencana kegiatan: tanggal rencana diperiksa terhadap periode dan tahun yang akan disimpan, sehingga perubahan periode ikut diperiksa. Pemeriksaan berjalan di server, di dalam transaksi yang mengunci periode; penolakan tercatat lewat jalur audit penolakan yang sudah ada.
+4. **Data lama.** Kegiatan yang tanggal rencananya sudah di luar rentang tetap terbaca dan tidak dibersihkan. Validasi berjalan setiap kali data rencana disimpan dengan tanggal rencana terisi. Karena data rencana hanya dapat diubah selama status `rencana` (Q69 §69.3), kegiatan berstatus lain tidak terdampak. Kegiatan lanjutan tetap dibuat tanpa tanggal rencana (Q69 §69.5 butir 1).
+5. **Di luar keputusan ini.** Gerbang kesiapan pengajuan Rencana Aksi tidak memeriksa tanggal rencana; aturan tanggal realisasi tidak berubah.
+
+Traceability: issue #282 butir B; issue #294; Q70 §70.1 butir 3; Q74 §74.2 butir 3; Q45 §45.3 (peringatan kegiatan melewati tanggal rencana); Q69 §69.3 dan §69.5; Data Model §2.25 (`tanggal_rencana`); US/ISS-06.01. Status implementasi: issue #294. Status keputusan: keputusan PM 2 Desember 2026.
 
 ---
 
