@@ -2979,6 +2979,8 @@ Pembandingan menggunakan [baseline development `6e09189`](https://github.com/LLD
 
 ### ISS-06.01 · [Feature] Pencatatan Rencana Kegiatan Unit
 
+> **Q95 (2 Desember 2026, issue #294):** tanggal rencana kegiatan bersifat opsional; bila diisi, wajib berada di dalam rentang tanggal periode kegiatan pada tahun kegiatan dengan aturan yang sama seperti tanggal realisasi (Q70 §70.1 butir 3d). Diperiksa di server saat tambah kegiatan dari Rencana Aksi (periode utama) dan saat data rencana disimpan, termasuk data lama dan perubahan periode; data lama di luar rentang tetap terbaca. **Status implementasi (2026-12-03):** service bersama `RentangTanggalKegiatan` dipakai `TambahKegiatanRencanaAksi`, `SimpanKegiatan`, dan `CatatRealisasiKegiatan`. Bukti otomatis: `KegiatanRencanaAksiTest` (di luar rentang, batas inklusif dan kosong, rentang belum diatur) dan `KegiatanHttpTest::test_ubah_menolak_tanggal_rencana_di_luar_rentang_periode_tanpa_mengubah_data`. AC tidak berubah; belum merge dan belum UAT.
+
 > **Q74 (23 Oktober 2026):** menu Kegiatan dihapus; kegiatan dibuat dan diedit dari halaman kegiatan Rencana Aksi (ISS-06.09). Aturan isian kegiatan pada issue ini tetap.
 
 > **Q42, Q49 (13 Oktober 2026):** `nama` kegiatan hingga 500 karakter dan `tujuan` opsional diterapkan oleh PR #97 (migrasi `2026_10_14_000001`, validasi request, dan form; Q49 §49.1). PR #97 tidak diperluas untuk anggaran: input, tampilan, validasi, penjumlahan anggaran, dan RAB dikerjakan pada ISS-06.08 (Q42 §42.2–§42.3). Penambahan kegiatan dari halaman Rencana Aksi beserta klaimnya dikerjakan pada ISS-06.02 (Q42 §42.1 butir 2). Detail kegiatan tetap dibatasi unit (Q12, Q49 §49.3). AC-1 mengikuti Q49 §49.1.

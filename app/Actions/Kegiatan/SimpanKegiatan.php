@@ -14,6 +14,7 @@ use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionResolver;
 use App\Services\Authorization\ResolveLockedActor;
 use App\Services\Kegiatan\AnggaranKegiatan;
+use App\Services\Kegiatan\RentangTanggalKegiatan;
 use App\Services\RencanaAksi\JendelaTulisRencanaAksi;
 use App\Support\PermissionDecision;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -31,6 +32,7 @@ class SimpanKegiatan
         private readonly AnggaranKegiatan $anggaran,
         private readonly PermissionResolver $resolver,
         private readonly JendelaTulisRencanaAksi $jendela,
+        private readonly RentangTanggalKegiatan $rentang,
     ) {}
 
     /** Audit penolakan awal memakai keputusan asli; target update dari binding, target create diverifikasi di DB. */
@@ -125,6 +127,11 @@ class SimpanKegiatan
                         throw ValidationException::withMessages(array_fill_keys($changedContext, 'Unit, tahun, dan periode kegiatan lanjutan tidak dapat diubah.'));
                     }
                 }
+                // Nilai yang akan tersimpan diperiksa terhadap periode dan tahun baru; field tidak dikirim mempertahankan tanggal lama (Q95 butir 3b, 4).
+                $tanggalRencana = array_key_exists('tanggal_rencana', $data) ? $data['tanggal_rencana'] : $kegiatan?->tanggal_rencana?->format('Y-m-d');
+                if ($tanggalRencana !== null) {
+                    $this->rentang->pastikan($periode, (int) $data['tahun'], (string) $tanggalRencana, 'tanggal_rencana', 'Tanggal rencana');
+                }
                 $jalurPerencanaan = $this->jendela->jalurPerencanaan($this->resolver->resolve($currentActor, $id ? 'kegiatan:update' : 'kegiatan:create', $unitId));
                 if ($data['anggaran'] === null && ! $this->anggaran->bolehKosong((int) $data['tahun'], $data['periode_id'], $jalurPerencanaan)) {
                     throw ValidationException::withMessages(['anggaran' => AnggaranKegiatan::PESAN_WAJIB]);
@@ -155,6 +162,12 @@ class SimpanKegiatan
         } catch (AuthorizationException $exception) {
             // Penolakan dari boundary terkunci dicatat sesudah rollback, bukan oleh Policy atau payload klien.
             $this->audit->catat(actor: $actor, tindakan: $id ? 'kegiatan.ubah_ditolak' : 'kegiatan.buat_ditolak', objekTipe: $id ? 'kegiatan' : 'unit', objekId: $id ?? (string) $data['unit_id'], alasan: $exception->getMessage(), dasarIzin: $decision instanceof PermissionDecision ? $decision->toAuditBasis() : null);
+            throw $exception;
+        } catch (ValidationException $exception) {
+            // Penolakan rentang tanggal rencana diaudit lewat jalur yang sama (Q95 butir 3); galat validasi lain tidak berubah.
+            if (isset($exception->errors()['tanggal_rencana'])) {
+                $this->audit->catat(actor: $actor, tindakan: $id ? 'kegiatan.ubah_ditolak' : 'kegiatan.buat_ditolak', objekTipe: $id ? 'kegiatan' : 'unit', objekId: $id ?? (string) $data['unit_id'], alasan: $exception->errors()['tanggal_rencana'][0], dasarIzin: $decision instanceof PermissionDecision ? $decision->toAuditBasis() : null);
+            }
             throw $exception;
         }
     }

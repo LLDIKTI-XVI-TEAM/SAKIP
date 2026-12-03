@@ -21,6 +21,7 @@ use App\Services\Authorization\PermissionResolver;
 use Database\Seeders\AccessCatalogSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -101,6 +102,44 @@ class KegiatanHttpTest extends TestCase
         $audit = AuditLog::where('tindakan', 'kegiatan.ubah')->sole();
         $this->assertSame('Rencana awal', $audit->nilai_lama['nama']);
         $this->assertSame('Rencana diperbarui', $audit->nilai_baru['nama']);
+    }
+
+    /** Tanggal rencana yang terisi wajib di dalam rentang periode pada tahun kegiatan, termasuk data lama dan perubahan periode (Q95). */
+    public function test_ubah_menolak_tanggal_rencana_di_luar_rentang_periode_tanpa_mengubah_data(): void
+    {
+        $this->periode->update(['bulan_mulai' => 10, 'hari_mulai' => 1, 'bulan_selesai' => 12, 'hari_selesai' => 31]);
+        $tw3 = Periode::create(['nama' => 'Triwulan III', 'urutan' => 3, 'aktif' => true, 'is_nilai_akhir' => false,
+            'bulan_mulai' => 7, 'hari_mulai' => 1, 'bulan_selesai' => 9, 'hari_selesai' => 30]);
+        // Data lama yang tersimpan sebelum Q95 tetap terbaca, tetapi tidak dapat disimpan ulang apa adanya.
+        $kegiatan = $this->kegiatan();
+        $kegiatan->forceFill(['tanggal_rencana' => '2026-03-15'])->save();
+        $tersimpan = DB::table('kegiatan')->where('id', $kegiatan->id)->first();
+        $ubah = fn (array $nilai) => $this->actingAs($this->pegawai)->postJson("/kegiatan/{$kegiatan->id}",
+            array_replace($this->payload(), ['nama' => 'Rencana diubah', 'expected_state' => $kegiatan->fresh()->versionToken()], $nilai));
+
+        $ubah(['tanggal_rencana' => '2026-03-15'])->assertUnprocessable()
+            ->assertJsonValidationErrors(['tanggal_rencana' => 'Tanggal rencana harus di dalam rentang Triwulan IV 2026 (2026-10-01 sampai 2026-12-31).']);
+        $ubah(['periode_id' => $tw3->id, 'tanggal_rencana' => '2026-11-20'])->assertUnprocessable()
+            ->assertJsonValidationErrors(['tanggal_rencana' => 'Tanggal rencana harus di dalam rentang Triwulan III 2026 (2026-07-01 sampai 2026-09-30).']);
+        // Field yang tidak dikirim mempertahankan tanggal lama, jadi nilai yang akan tersimpan itulah yang diperiksa.
+        $tanpaTanggal = fn (array $nilai) => $this->actingAs($this->pegawai)->postJson("/kegiatan/{$kegiatan->id}",
+            Arr::except(array_replace($this->payload(), ['nama' => 'Rencana diubah', 'expected_state' => $kegiatan->fresh()->versionToken()], $nilai), 'tanggal_rencana'));
+        $tanpaTanggal([])->assertUnprocessable()
+            ->assertJsonValidationErrors(['tanggal_rencana' => 'Tanggal rencana harus di dalam rentang Triwulan IV 2026 (2026-10-01 sampai 2026-12-31).']);
+        $tanpaTanggal(['periode_id' => $tw3->id])->assertUnprocessable()
+            ->assertJsonValidationErrors(['tanggal_rencana' => 'Tanggal rencana harus di dalam rentang Triwulan III 2026 (2026-07-01 sampai 2026-09-30).']);
+        $this->assertEquals($tersimpan, DB::table('kegiatan')->where('id', $kegiatan->id)->first());
+        // Penolakan tercatat lewat jalur audit penolakan yang sudah ada (Q95 butir 3).
+        $tw4 = 'Tanggal rencana harus di dalam rentang Triwulan IV 2026 (2026-10-01 sampai 2026-12-31).';
+        $tw3Pesan = 'Tanggal rencana harus di dalam rentang Triwulan III 2026 (2026-07-01 sampai 2026-09-30).';
+        $ditolak = AuditLog::where('tindakan', 'kegiatan.ubah_ditolak')->get();
+        $this->assertEqualsCanonicalizing([$tw4, $tw3Pesan, $tw4, $tw3Pesan], $ditolak->pluck('alasan')->all());
+        $this->assertSame([(string) $kegiatan->id], $ditolak->pluck('objek_id')->map(fn ($v) => (string) $v)->unique()->values()->all());
+
+        $ubah(['tanggal_rencana' => '2026-11-20'])->assertSessionHasNoErrors();
+        $this->assertSame(['Rencana diubah', '2026-11-20'], [$kegiatan->fresh()->nama, $kegiatan->fresh()->tanggal_rencana->format('Y-m-d')]);
+        $ubah(['periode_id' => $tw3->id, 'tanggal_rencana' => null])->assertSessionHasNoErrors();
+        $this->assertSame([$tw3->id, null], [$kegiatan->fresh()->periode_id, $kegiatan->fresh()->tanggal_rencana]);
     }
 
     /** Data rencana hanya dapat diubah selama status `rencana` (Q69 §69.3). */
