@@ -214,7 +214,12 @@ class MonitoringPenanggungJawabTest extends TestCase
 
     public function test_tanpa_izin_kelola_penanggung_jawab_ditolak(): void
     {
-        $this->actingAs($this->target)->get('/penanggung-jawab')->assertForbidden();
+        $this->actingAs($this->target)->get('/penanggung-jawab')->assertRedirect(route('auth.pending'));
+
+        $pegawai = User::factory()->create(['status' => 'aktif']);
+        $this->attachRole($pegawai, 'pegawai');
+        $this->actingAs($pegawai)->get('/penanggung-jawab')->assertForbidden();
+
         $this->actingAs($this->actor)->get('/penanggung-jawab')->assertOk();
     }
 

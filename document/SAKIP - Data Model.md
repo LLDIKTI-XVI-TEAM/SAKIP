@@ -1265,13 +1265,26 @@ Riwayat versi pengajuan `pengukuran`: satu baris per pengajuan (`draft/dikembali
 | `pic` | object\|null | `{id, nama}` PJ efektif saat pengajuan |
 | `periode` | object | `{id, nama, urutan, is_nilai_akhir}` |
 | `target`, `tanpa_target_periode`, `target_pk` | string\|null, bool, string\|null | Target periode dari Rencana Aksi versi disahkan dan target PK dari `jadwal_snapshot` |
-| `rekomendasi_sebelumnya` | object\|null | Rekomendasi periode sebelumnya yang berlaku saat pengajuan |
+| `rekomendasi_sebelumnya` | object\|null | `{id, isi, tahun, periode_id, disetujui_pada}` Rekomendasi Pimpinan disetujui pada periode sebelumnya yang berlaku saat pengajuan (`RekomendasiBerlaku::tampilanSebelum`); `null` bila tidak ada rekomendasi seperti itu |
 | `komponen` | array | `{komponen_id, kode, label, peran, bobot, nilai}` seluruh komponen snapshot |
 | `klaim` | array | Klaim kegiatan periode ini (tahap RA dan klaim pengukuran ini): `{id, kegiatan_id, komponen_id, arah_dampak, catatan, sumber_klaim, kegiatan_bersama, kegiatan: {id, periode_id, nama, tujuan, status, anggaran, tanggal_rencana, tanggal_realisasi, sasaran_peserta, realisasi_peserta, justifikasi, uraian_pelaksanaan, kendala, strategi_tindaklanjut, bukti_dukungs[]}}`. Q92 butir 2: `kegiatan.anggaran` berupa string rupiah bulat atau `null` dan kuncinya selalu ditulis; `kegiatan_bersama` boolean penanda kegiatan bersama (§2.26) yang dihitung saat pengajuan lalu dibekukan |
 | `persyaratan_bukti` | array | Keluaran evaluator bukti tahap pengukuran saat pengajuan (Q24) |
 | `bukti_dukungs` | array | Bukti berlaku saat pengajuan, termasuk `path` privat yang hanya dipakai server |
 
 **Versi sebelum Q92** tidak memiliki key `sasaran`, `klaim[].kegiatan_bersama`, dan `klaim[].kegiatan.anggaran`. Pembaca menampilkannya sebagai "Tidak tercatat pada versi ini" dan tidak mengisinya dari master atau dari Rencana Aksi hidup ([K4 #177](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/177#issuecomment-6438390296)); tidak ada backfill (Q92 butir 3). Key `anggaran` yang ada dengan nilai `null` berarti anggaran belum diisi, bukan tidak tercatat.
+
+**Narasi pada rekap dan ekspornya** ([#285](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/285), [K1-K3](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/285#issuecomment-7320484237)). Pembaca rekap menentukan keadaan setiap narasi pada versi disahkan; halaman dan ekspor memetakannya ke teks yang sama. Key tidak ada ditulis "Tidak tercatat pada versi ini", key ada tetapi kosong ditulis "Tidak diisi" (pada alur pengajuan saat ini hanya mungkin lewat pengecualian periode lampau Q46 §46.1), dan key terisi ditulis isinya. Baris yang belum disahkan tetap "Belum disahkan".
+
+Untuk `tindak_lanjut_rekomendasi`, penentunya adalah key `rekomendasi_sebelumnya`, karena narasi dibekukan lebih dahulu daripada `rekomendasi_sebelumnya` sehingga ada versi yang memiliki key tindak lanjut tanpa catatan apakah ada rekomendasi:
+
+| Keadaan snapshot | Teks di halaman dan ekspor |
+|---|---|
+| Key `rekomendasi_sebelumnya` tidak ada | "Tidak tercatat pada versi ini" |
+| `rekomendasi_sebelumnya` bernilai `null` | "Tidak ada rekomendasi periode sebelumnya", termasuk bila `tindak_lanjut_rekomendasi` berisi sisa teks draf; teks itu tidak dikirim ke halaman |
+| Ada rekomendasi, tindak lanjut terisi | Isi tindak lanjut |
+| Ada rekomendasi, tindak lanjut kosong (pada alur pengajuan saat ini hanya mungkin lewat Q46 §46.1) | "Tidak diisi" |
+
+Rekap hanya meneruskan `{isi, tahun}` dari `rekomendasi_sebelumnya` ke halaman; nama periode rekomendasi tidak dibekukan.
 
 ---
 

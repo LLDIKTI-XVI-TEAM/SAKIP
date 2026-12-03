@@ -4,7 +4,9 @@ namespace Tests\Feature\Jadwal;
 
 use App\Actions\Jadwal\SaveJadwalDraft;
 use App\Models\Periode;
+use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\RegulasiPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -17,9 +19,18 @@ class JadwalPagesTest extends TestCase
 
     public function test_domain_access_is_create_or_update_and_before_lookup_or_query_validation(): void
     {
+        $this->seed(RegulasiPermissionSeeder::class);
         $none = User::factory()->create(['status' => 'aktif']);
+        $pegawai = User::factory()->create(['status' => 'aktif']);
+        $pegawai->roles()->attach(Role::where('kode', 'pegawai')->value('id'), [
+            'id' => (string) Str::uuid(),
+            'sumber_pemberian' => 'manual',
+            'diberikan_oleh' => $pegawai->id,
+            'created_at' => now(),
+        ]);
         foreach (['/periode', '/jadwal', '/jadwal/create', '/jadwal/'.Str::uuid()] as $url) {
-            $this->actingAs($none)->get($url)->assertForbidden();
+            $this->actingAs($none)->get($url)->assertRedirect(route('auth.pending'));
+            $this->actingAs($pegawai)->get($url)->assertForbidden();
         }
         $actor = $this->calendarActor(['periode:update', 'jadwal:update']);
         $this->actingAs($actor)->get('/periode')->assertInertia(fn (Assert $page) => $page->component('Periode/Index')->where('can.create', false)->where('can.update', true)->where('auth.can.periode', true)->where('auth.can.jadwal', true));

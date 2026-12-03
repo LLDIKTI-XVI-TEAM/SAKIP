@@ -1,5 +1,7 @@
 import type { PaginationLinkItem } from '@/Components/Pagination';
 
+export type KeadaanNarasi = 'terisi' | 'tidak_diisi' | 'tidak_tercatat' | 'tanpa_rekomendasi';
+
 export interface BarisRekap {
     id: string;
     versi: { id: string; nomor: number; disahkan_pada: string } | null;
@@ -27,7 +29,8 @@ export interface BarisRekap {
     selisih_target_pk: string | null;
     alasan_tidak_dapat_dihitung: string | null;
     komponen: { komponen_id: string; kode: string; label: string; peran: string; bobot: string; target: string | null; realisasi: string | null }[];
-    narasi: { progres_kegiatan: string | null; kendala_masalah: string | null; strategi_tindak_lanjut: string | null; tindak_lanjut_rekomendasi: string | null } | null;
+    narasi: Record<'progres_kegiatan' | 'kendala_masalah' | 'strategi_tindak_lanjut' | 'tindak_lanjut_rekomendasi',
+        { keadaan: KeadaanNarasi; isi: string | null }> | null;
     kegiatan: {
         id: string | null; nama?: string; tujuan?: string | null; status?: string;
         uraian_pelaksanaan?: string | null; kendala?: string | null; strategi_tindaklanjut?: string | null;
@@ -35,7 +38,7 @@ export interface BarisRekap {
     }[] | null;
     bukti: { status: 'lengkap' | 'belum_lengkap' | 'tidak_tercatat'; total?: number; terpenuhi?: number; histori_tidak_dapat_dipenuhi: boolean } | null;
     rekomendasi: { id: string; isi: string; disetujui_pada: string; cadangan: boolean } | null;
-    rekomendasi_sebelumnya: { isi?: string; tahun?: number; periode_nama?: string } | null;
+    rekomendasi_sebelumnya: { isi: string; tahun: number } | null;
     can: { lihat_kegiatan: boolean };
 }
 

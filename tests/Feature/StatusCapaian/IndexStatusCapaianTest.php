@@ -251,11 +251,13 @@ class IndexStatusCapaianTest extends TestCase
         $this->assertSame(1, $props['pagination']['last_page']);
         $this->assertTrue($props['can']['tetapkan']);
 
-        // Factory default `nonaktif` akan dialihkan middleware sebelum policy sempat menolak; pakai user aktif tanpa peran.
-        $tanpaIzin = User::factory()->create(['status' => 'aktif']);
+        $tanpaPeran = User::factory()->create(['status' => 'aktif']);
+        $this->actingAs($tanpaPeran)->get('/verifikasi/status-capaian')->assertRedirect(route('auth.pending'));
+
+        $tanpaIzin = $this->userWithRole('pegawai');
         $this->assertFalse(
             app(PermissionResolver::class)->allows($tanpaIzin, PermissionCodes::STATUS_CAPAIAN_UPDATE),
-            'Fixture user tanpa peran tidak boleh memiliki izin status capaian.',
+            'Fixture user berperan pegawai tidak boleh memiliki izin status capaian.',
         );
         $this->actingAs($tanpaIzin)->get('/verifikasi/status-capaian')->assertForbidden();
     }
