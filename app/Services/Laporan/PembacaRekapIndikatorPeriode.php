@@ -10,6 +10,7 @@ use App\Models\IndikatorKinerja;
 use App\Models\JadwalSnapshot;
 use App\Models\JadwalTahunan;
 use App\Models\KinerjaSnapshot;
+use App\Models\PengukuranKinerja;
 use App\Models\PenugasanIndikator;
 use App\Models\RekomendasiPimpinan;
 use App\Models\RencanaAksiVersi;
@@ -25,6 +26,20 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Pembaca rekap indikator per periode. Halaman rekap dan ekspornya berbagi query dasar, pemilihan versi pengukuran
+ * resmi, dan proyeksi baris di sini, sehingga baris yang diizinkan pada masing-masing jalur selalu berisi sama.
+ *
+ * Dipanggil TampilkanRekapIndikatorPeriode (halaman, berpaginasi) dan EksporRekapIndikatorPeriode (seluruh baris lewat
+ * callback); kedua Action itu pemilik use case-nya. Kelas ini hanya membaca di dalam satu transaksi, yang disetel
+ * REPEATABLE READ, READ ONLY bila bukan transaksi bersarang, agar semua query melihat satu potret data. Di dalamnya
+ * ia memeriksa ulang laporan:read (dan laporan:ekspor untuk jalur ekspor) pada aktor terbaru, menyaring unit yang
+ * ditolak laporan:read sebelum paginasi dan, untuk ekspor, juga unit yang ditolak laporan:ekspor, serta menutup detail
+ * kegiatan tanpa kegiatan:read. Action ekspor menulis baris ke sheet lewat callback selama pembacaan, lalu membentuk
+ * berkas Excel di memori dan mencatat audit laporan.ekspor setelah pembacaan selesai.
+ *
+ * Realisasi dan narasi dibaca dari versi pengukuran yang disahkan; baris yang belum disahkan tidak memuat data draf.
+ */
 class PembacaRekapIndikatorPeriode
 {
     public function __construct(
@@ -239,13 +254,41 @@ class PembacaRekapIndikatorPeriode
             'selisih_target_pk' => $this->hitung->differenceFromPk($nilai, $pk),
             'alasan_tidak_dapat_dihitung' => $realisasi['alasan_tidak_dapat_dihitung'] ?? null,
             'komponen' => $components,
-            'narasi' => $version ? array_replace(array_fill_keys(['progres_kegiatan', 'kendala_masalah', 'strategi_tindak_lanjut', 'tindak_lanjut_rekomendasi'], null), Arr::only($frozen, ['progres_kegiatan', 'kendala_masalah', 'strategi_tindak_lanjut', 'tindak_lanjut_rekomendasi'])) : null,
+            'narasi' => $version ? $this->narasi($frozen) : null,
             'kegiatan' => $version && $canReadActivities && array_key_exists('klaim', $frozen) ? $this->kegiatan($frozen['klaim']) : null,
             'bukti' => $version ? $this->statusBukti($frozen) : null,
             'rekomendasi' => $recommendation ? ['id' => $recommendation->id, 'isi' => $recommendation->isi, 'disetujui_pada' => $recommendation->disetujui_pada->toIso8601String(), 'cadangan' => $recommendation->isCadangan()] : null,
-            'rekomendasi_sebelumnya' => isset($frozen['rekomendasi_sebelumnya']) ? Arr::only($frozen['rekomendasi_sebelumnya'], ['isi', 'tahun', 'periode_nama']) : null,
+            'rekomendasi_sebelumnya' => isset($frozen['rekomendasi_sebelumnya']) ? Arr::only($frozen['rekomendasi_sebelumnya'], ['isi', 'tahun']) : null,
             'can' => ['lihat_kegiatan' => $canReadActivities],
         ];
+    }
+
+    /**
+     * Keadaan narasi ditentukan sekali di sini; halaman dan ekspor hanya memetakannya ke teks.
+     * Kunci yang tidak dibekukan berbeda dari kunci kosong (pengajuan periode lampau boleh tanpa narasi).
+     * Tindak lanjut mengikuti kunci rekomendasi_sebelumnya, yang baru dibekukan setelah narasi: tanpa kunci itu
+     * tidak diketahui apakah tindak lanjut diwajibkan, dan tanpa rekomendasi sisa teks draf tidak ikut dikirim.
+     *
+     * @return array<string, array{keadaan: string, isi: string|null}>
+     */
+    private function narasi(array $frozen): array
+    {
+        $narasi = [];
+        foreach (PengukuranKinerja::NARASI as $kunci) {
+            $keadaan = match (true) {
+                ! array_key_exists($kunci, $frozen) => 'tidak_tercatat',
+                blank($frozen[$kunci]) => 'tidak_diisi',
+                default => 'terisi',
+            };
+            $narasi[$kunci] = ['keadaan' => $keadaan, 'isi' => $keadaan === 'terisi' ? $frozen[$kunci] : null];
+        }
+        if (! array_key_exists('rekomendasi_sebelumnya', $frozen)) {
+            $narasi['tindak_lanjut_rekomendasi'] = ['keadaan' => 'tidak_tercatat', 'isi' => null];
+        } elseif ($frozen['rekomendasi_sebelumnya'] === null) {
+            $narasi['tindak_lanjut_rekomendasi'] = ['keadaan' => 'tanpa_rekomendasi', 'isi' => null];
+        }
+
+        return $narasi;
     }
 
     /** Key hilang berbeda dari anggaran null atau nol; RA dan kegiatan hidup bukan fallback anggaran. */
