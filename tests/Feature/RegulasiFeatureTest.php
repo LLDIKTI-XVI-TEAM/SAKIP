@@ -622,10 +622,25 @@ test('penolakan hapus lampiran diaudit terhadap lampiran yang dituju', function 
         ->and($audit->dasar_izin['permission'])->toBe(PermissionCodes::BERKAS_DELETE);
 });
 
-test('pengguna tanpa peran tidak menerima permission regulasi', function (): void {
+test('pengguna tanpa peran diarahkan ke menunggu peran pada GET dan ditolak 403 pada mutasi regulasi', function (): void {
     $tanpaPeran = User::factory()->create(['status' => 'aktif']);
 
     $this->actingAs($tanpaPeran)
+        ->get('/regulasi')
+        ->assertRedirect('/auth/pending');
+
+    $this->actingAs($tanpaPeran)
+        ->post('/regulasi', [
+            'jenis' => 'permen',
+            'nomor' => 'NO-ROLE-2026',
+            'tahun' => 2026,
+            'tentang' => 'Mutasi tanpa peran tetap ditolak',
+            'aktif' => true,
+        ])
+        ->assertForbidden();
+
+    tolakIzin($this->pembaca, PermissionCodes::REGULASI_READ);
+    $this->actingAs($this->pembaca)
         ->get('/regulasi')
         ->assertForbidden();
 });

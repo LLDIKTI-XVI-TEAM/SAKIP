@@ -549,10 +549,12 @@ kegiatan:update
 
 > **Status implementasi, audit traceability gelombang 3 (2026-11-14):** centang menunjukkan bukti test otomatis di `development` `eadfabf2`, bukan persetujuan QA/UAT, merge, atau deployment. Test: AC-7 `UserStatusMigrationTest::test_status_cutover_preserves_identity_relations_and_history_in_both_directions` (baris audit `pengguna.aktivasi` lama tetap identik setelah migrasi naik dan turun) dan `AccessFoundationTest::test_database_rejects_raw_update_and_delete_of_final_audit_records`. AC-5 tetap terbuka: pengalihan `/auth/pending` ke dashboard untuk akun aktif berperan ada di kode (`PendingAccount`), tetapi belum ada test yang menetapkan peran lalu membuka "Periksa status".
 
+> **Penyelarasan #280 (2026-12-01):** perilaku AC-2 diselaraskan dengan Workflow §21.1 oleh [#280](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/280). Test: `EnsureUserIsActiveAndAccessDeniedTest` (ditambah kontrol pada `AuthHttpTest`, `ExplicitDenyTest`, `DashboardAksesTest`, `JadwalPagesTest`, `MonitoringPenanggungJawabTest`, `NotifikasiHttpTest`, `RegulasiFeatureTest`, `IndexStatusCapaianTest`, dan `VerticalSlice1Test`).
+
 #### Acceptance Criteria
 
 - [x] **AC-1:** login SSO pertama membuat user `aktif` tanpa role, audit `pengguna.terdaftar` mencatat `status: aktif`, dan pengguna diarahkan ke "Menunggu penetapan peran".
-- [x] **AC-2:** user aktif tanpa role mendapat 403 di `/dashboard` dan `/akses/peran`, dan seluruh `can.*` bernilai `false`.
+- [x] **AC-2:** user aktif tanpa role yang membuka `/dashboard`, `/akses/peran`, atau rute ber-`active` lain lewat GET diarahkan ke 'Menunggu penetapan peran'; GET JSON dan mutasi ditolak 403; seluruh `can.*` bernilai `false`.
 - [x] **AC-3:** user yang dinonaktifkan tetap `nonaktif` setelah login ulang dan melihat "Akun tidak aktif".
 - [x] **AC-4:** bootstrap berhasil sekali untuk akun aktif tanpa role yang tercatat onboarding; kandidat berperan atau tanpa jejak onboarding ditolak tanpa perubahan data.
 - [ ] **AC-5:** setelah admin menetapkan role, pengguna dapat masuk dashboard melalui "Periksa status".
@@ -2570,6 +2572,8 @@ Pembandingan menggunakan [baseline development `6e09189`](https://github.com/LLD
 
 > **Status implementasi, audit traceability gelombang 3 (2026-11-14):** centang menunjukkan bukti test otomatis di `development` `eadfabf2`, bukan persetujuan QA/UAT, merge, atau deployment. Test: AC-7/TEST-7 gabungan dari pengajuan yang menghasilkan status `diajukan` (`RencanaAksiAjukanTest::test_pic_mengajukan_draf_lengkap_membentuk_versi_beku`), RA berstatus `diajukan` pada antrean berbasis status dengan aksi reviu (`RencanaAksiIndexTest::test_capability_review_mengikuti_policy_view_dan_status`), dan item lonceng ISS-12.02 AC-2 (`NotifikasiPengajuanTest::test_rencana_aksi_diajukan_jalur_pic_menulis_item_untuk_setiap_perencanaan_peninjau_unit`). REGRESSION tetap terbuka: pembuat draf berbeda dari pengaju, pergantian PJ, dan perubahan peran sudah teruji (`RencanaAksiAjukanTest::test_pengaju_berbeda_dari_pembuat_dan_provenance_tidak_berubah_saat_pj_berganti`, `ReviewRencanaAksiTest::test_promosi_role_dan_pergantian_pj_tidak_mengubah_f1_pengaju_pic`), tetapi perubahan grant setelah submit belum di-assert.
 
+> **Q92 ([#279](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/279), 29 November 2026):** snapshot `rencana_aksi_versi` kini juga membekukan `sasaran` `{id, kode, deskripsi}` dari master saat submit (Data Model §2.34), dibaca dokumen resmi ISS-10.05. Bukti: `RencanaAksiSnapshotSasaranTest::test_pengajuan_membekukan_sasaran_dari_master_dan_tidak_mengikuti_perubahan_sesudahnya`. Versi sebelum Q92 tidak memiliki key ini dan tidak di-backfill (Q92 butir 3).
+
 #### Acceptance Criteria (QA/UAT)
 
 - [x] **AC-1:** Given target wajib/periode berlaku belum lengkap, When submit, Then pengajuan ditolak.
@@ -2974,6 +2978,8 @@ Pembandingan menggunakan [baseline development `6e09189`](https://github.com/LLD
 ## Bagian 6 — Kegiatan, Klaim Dampak, dan Bukti Pelaksanaan
 
 ### ISS-06.01 · [Feature] Pencatatan Rencana Kegiatan Unit
+
+> **Q95 (2 Desember 2026, issue #294):** tanggal rencana kegiatan bersifat opsional; bila diisi, wajib berada di dalam rentang tanggal periode kegiatan pada tahun kegiatan dengan aturan yang sama seperti tanggal realisasi (Q70 §70.1 butir 3d). Diperiksa di server saat tambah kegiatan dari Rencana Aksi (periode utama) dan saat data rencana disimpan, termasuk data lama dan perubahan periode; data lama di luar rentang tetap terbaca. **Status implementasi (2026-12-03):** service bersama `RentangTanggalKegiatan` dipakai `TambahKegiatanRencanaAksi`, `SimpanKegiatan`, dan `CatatRealisasiKegiatan`. Bukti otomatis: `KegiatanRencanaAksiTest` (di luar rentang, batas inklusif dan kosong, rentang belum diatur) dan `KegiatanHttpTest::test_ubah_menolak_tanggal_rencana_di_luar_rentang_periode_tanpa_mengubah_data`. AC tidak berubah; belum merge dan belum UAT.
 
 > **Q74 (23 Oktober 2026):** menu Kegiatan dihapus; kegiatan dibuat dan diedit dari halaman kegiatan Rencana Aksi (ISS-06.09). Aturan isian kegiatan pada issue ini tetap.
 
@@ -3540,6 +3546,8 @@ Catatan tindak lanjut review (18 Oktober 2026): tautan Kelola klaim ditahan saat
 
 > **Status implementasi, audit traceability gelombang 3 (2026-11-14):** centang menunjukkan bukti test otomatis di `development` `eadfabf2`, bukan persetujuan QA/UAT, merge, atau deployment. Test: AC-6/TEST-6 `PelaksanaanKegiatanTest::test_gerbang_terlaksana_memakai_union_persyaratan_global_dan_indikator_yang_diklaim` (persyaratan tahap `kegiatan` yang kurang ditolak 422 dan diaudit, RAB tahap `kegiatan_perencanaan` tidak ikut, dengan kontrol positif) dan `RencanaAksiPerencanaanKegiatanTest::test_tahap_pelaksanaan_kegiatan_tidak_tercampur_dengan_tahap_perencanaan`.
 
+> **Perbaikan bug issue #282 butir A (2026-11-29):** pesan kesiapan dan penolakan pengajuan untuk kegiatan yang belum beranggaran atau belum memenuhi persyaratan perencanaan menyebut periode kegiatan, sehingga salinan Q49 bernama sama menghasilkan satu butir per kegiatan yang dapat dibedakan; label aksi baris kegiatan di halaman RA memuat periode. Bukti: `RencanaAksiPerencanaanKegiatanTest::test_kegiatan_bernama_sama_di_dua_periode_menghasilkan_satu_butir_kesiapan_per_kegiatan_beserta_periodenya`, Vitest `RencanaAksiAjukan.test.tsx` (alasan kembar setelah render ulang) dan `KlaimKegiatan.test.tsx` (label aksi unik). AC tidak berubah; belum merge dan belum UAT. Butir B (rentang tanggal rencana) menunggu keputusan PM dan tidak dikerjakan.
+
 #### Acceptance Criteria (QA/UAT)
 
 - [x] **AC-1:** Given kegiatan dibuat atau diubah, When `anggaran` kosong, Then ditolak; When diisi, Then harus rupiah nonnegatif; `0` sah dan kegiatan beranggaran nol tetap dapat diklaim. *(Q42 §42.2 butir 1–2)*
@@ -3885,6 +3893,8 @@ Catatan tindak lanjut review (18 Oktober 2026): tautan Kelola klaim ditahan saat
 - **Rule (Q47 §47.3 butir 3–4):** bila periode tanpa target dan realisasi belum dapat diukur berlaku bersamaan, tampilan memakai "Belum dapat diukur"; penetapan status capaian manual tidak tersedia untuk kedua kondisi tersebut (ISS-09.02).
 
 > **Status implementasi, audit traceability gelombang 3 (2026-11-14):** centang menunjukkan bukti test otomatis di `development` `eadfabf2`, bukan persetujuan QA/UAT, merge, atau deployment. Test: AC-1/TEST-1 `PengukuranWorkflowTest::test_normal_submission_requires_real_schedule_snapshot_and_ratified_action_plan`, `PindahSnapshotPengukuranTest::test_pemindahan_menunggu_ra_sah_bersnapshot_tujuan_sebelum_pengajuan`; AC-2/TEST-2 `CanonicalPengukuranTest::test_normal_ratio_rejects_missing_components_but_accepts_explained_zero_denominator`, `PenyebutNolTest::test_komponen_belum_lengkap_tidak_memakai_pengecualian_penyebut_nol`, `PengukuranTanpaTargetTest::test_target_rasio_tidak_ditargetkan_harus_memuat_seluruh_komponen_kosong`; AC-3/TEST-3 `CanonicalPengukuranTest::test_required_evidence_without_modes_and_missing_file_blocks_submission`, `CanonicalPengukuranTest::test_required_modes_remain_mandatory_and_requirements_are_frozen`; AC-5/TEST-5 `VerticalSlice1Test::test_pic_can_submit_with_frozen_canonical_version_and_audit`, `PengukuranWorkflowTest::test_pengajuan_membekukan_empat_narasi_dan_presenter_hanya_membaca_versi`; AC-6/TEST-6 `SahkanPengukuranTest::test_pembuat_draft_bukan_pengaju_tidak_terkena_f1`, `SahkanPengukuranTest::test_f2_mengizinkan_self_approval_jalur_perencanaan_dan_menandainya`; AC-7/TEST-7 `PengukuranWorkflowTest::test_successful_submission_appears_in_scoped_verification_queue`, `NotifikasiPengajuanPengukuranTest::test_pengukuran_diajukan_pic_menulis_item_bertautan_halaman_verifikasi`; AC-12/TEST-12 `PengukuranTanpaTargetTest::test_pengajuan_membedakan_tanpa_target_sah_dari_target_belum_lengkap`, `PengukuranWorkflow.test.tsx` (membedakan tanpa target periode dari target nol pada form dan detail versi), `TetapkanStatusCapaianTest::test_penetapan_ditolak_bila_versi_tanpa_target_periode`, `RekapIndikatorPeriodeTest::test_tanpa_target_tetap_memuat_realisasi_dan_selisih_pk_tanpa_persen`; TAMPILAN BERSAMAAN `DashboardStatusIndikatorTest::test_belum_dapat_diukur_bukan_nol_dan_menang_atas_tanpa_target`, `RekapIndikatorPeriodeTest::test_belum_dapat_diukur_mendahului_tanpa_target_periode`; REGRESSION `SahkanPengukuranTest::test_pembuat_draft_bukan_pengaju_tidak_terkena_f1`, `SahkanPengukuranTest::test_pergantian_pic_setelah_submit_tidak_menghapus_f1`, `VerticalSlice1Test::test_f1_keeps_blocking_pic_submitter_after_role_and_assignment_change`, `VerticalSlice1Test::test_deny_create_and_revoke_preserve_access_assignment_and_submission_provenance`; CONCURRENCY `MutationConcurrencyTest::test_two_submission_requests_with_one_token_create_one_version`, `MutationConcurrencyTest::test_submission_and_ra_ratification_use_consistent_locks`, `PengukuranWorkflowTest::test_repeated_submission_keeps_one_frozen_version_and_reports_stale_token`. AC-9/TEST-9 tetap terbuka: narasi wajib dan penolakan `belum_dapat_diukur` pada periode nilai akhir terbukti (`PengukuranWorkflowTest::test_gerbang_final_belum_dapat_diukur`), tetapi klausa kondisi tidak dapat dihitung (Q9) yang tetap diperbolehkan pada periode nilai akhir belum di-assert.
+
+> **Q92 ([#279](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/279), 29 November 2026):** snapshot `pengukuran_versi` kini juga membekukan `sasaran` dari master, `klaim[].kegiatan.anggaran` (kunci selalu ditulis, `null` berarti belum diisi), dan `klaim[].kegiatan_bersama` yang dihitung saat pengajuan (Data Model §2.20a). Bukti: `SnapshotPengajuanKonteksTest` (sasaran mentah dengan canary, anggaran `0` berbeda dari `null`, penanda bersama `true`/`false` yang tidak berubah setelah klaim IKU lain ditambahkan). Versi sebelum Q92 tidak memiliki key ini dan tidak di-backfill (Q92 butir 3).
 
 #### Acceptance Criteria (QA/UAT)
 
@@ -4748,6 +4758,8 @@ Mencatat pengukuran TW I–III 2026 melalui jalur Perencanaan karena jendela nor
 
 > **Status implementasi, audit traceability gelombang 3 (2026-11-14):** AC-5/TEST-5 tetap terbuka di `development` `eadfabf2`: rekomendasi yang berlaku (`RekapIndikatorPeriodeTest::test_rekomendasi_hanya_yang_disetujui_dan_berbeda_dari_rekomendasi_sebelumnya`) dan status capaian (`RekapIndikatorPeriodeTest::test_status_capaian_tercapai_pada_versi_resmi_tampil_dengan_waktu_penetapan`, `RekapIndikatorPeriodeTest::test_versi_koreksi_baru_mulai_belum_ditetapkan_dan_status_versi_lama_tetap_tersimpan`) terbukti, tetapi status bukti hanya di-assert untuk nilai `lengkap`; nilai `belum_lengkap` dan `tidak_tercatat` belum diuji.
 
+> **Q92 ([#279](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/279), 29 November 2026):** centang AC-1 (identitas Sasaran) dan AC-4 (anggaran kegiatan) sebelumnya hanya terbukti dengan fixture pembaca; producer belum menyimpan kunci yang dibaca, sehingga versi nyata tampil "Tidak tercatat pada versi ini". Sejak Q92 producer membekukan `sasaran`, `klaim[].kegiatan.anggaran`, dan `klaim[].kegiatan_bersama` (Data Model §2.20a), dibuktikan dari pengajuan sampai rekap dan ekspor oleh `SnapshotPengajuanKonteksTest::test_versi_hasil_pengajuan_disahkan_tampil_lengkap_di_rekap_dan_ekspor`. Versi yang diajukan sebelum Q92 tetap tampil "Tidak tercatat pada versi ini" tanpa backfill (Q92 butir 3; [K4 #177](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/177#issuecomment-6438390296)).
+
 #### Acceptance Criteria (QA/UAT)
 
 - [x] **AC-1:** Given tahun/periode dipilih, Then tabel memuat identitas Sasaran, Indikator, Satuan, Unit, PIC efektif/historis yang relevan.
@@ -4824,6 +4836,8 @@ Mencatat pengukuran TW I–III 2026 melalui jalur Perencanaan karena jendela nor
 - **Dependensi:** Pengguna memiliki akses ekspor; matriks laporan dapat dibentuk.
 - **Otorisasi:** `laporan:ekspor`.
 - **Dampak Data:** Stream `.xlsx`; audit event ekspor bila disepakati baseline.
+
+> **Q92 ([#279](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/279), 29 November 2026):** kolom `Kode Sasaran`, `Sasaran`, `Anggaran (Rp)`, dan `Kegiatan Bersama` terisi untuk versi yang diajukan setelah Q92; pembaca dan ekspor tidak berubah. Versi sebelum Q92 tetap ditulis "Tidak tercatat pada versi ini" (Acuan Keluaran Excel A3, A12).
 
 #### Acceptance Criteria (QA/UAT)
 
@@ -4969,6 +4983,8 @@ Mencatat pengukuran TW I–III 2026 melalui jalur Perencanaan karena jendela nor
 - **Rule:** arsip yang diunggah hanya berformat PDF dengan ukuran mengikuti batas teknis Q44 (Q48 §48.2 butir 7).
 
 > **Status implementasi, audit traceability gelombang 3 (2026-11-14):** AC-1 sampai AC-4, TEST-1 sampai TEST-4, dan TAMPILAN BERSAMAAN tetap terbuka sebagai gap fitur di `development` `eadfabf2`: belum ada Action maupun route pembuat Excel Rencana Aksi tahunan dan Laporan Kinerja Triwulan; yang tersedia baru slice arsip. AC-5/TEST-5 baru sebagian: unduh arsip ditolak 403 bila `laporan:ekspor` di-deny (`ArsipDokumenResmiTest::test_izin_dan_deny_unit_menolak_unduh_tanpa_audit_penolakan`), sedangkan bagian meminta keluaran menunggu generatornya.
+
+> **Q92 ([#279](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/279), 29 November 2026):** sumber sasaran untuk AC-1 dan Acuan Keluaran Excel B2 tersedia pada `rencana_aksi_versi.snapshot.sasaran` untuk versi yang diajukan setelah Q92; versi sebelumnya ditulis "Tidak tercatat pada versi ini" ([K7 #179](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/179#issuecomment-6476048514)). Generator dokumen resmi belum dibangun.
 
 #### Acceptance Criteria (QA/UAT)
 
@@ -6940,3 +6956,17 @@ Decision gate dianggap selesai bila:
 ---
 
 **Catatan:** Dokumen ini tidak menetapkan endpoint URL, nama class/service, provider WhatsApp, jam pengiriman, tanggal go-live, pihak penerima UAT, **preset permission role PIC, eligibility `penanggung_jawab`, mapping Pegawai→PIC, atau dampak perubahan role terhadap assignment aktif** yang belum disahkan. Detail tersebut harus mengikuti keputusan teknis/bisnis/operasional resmi berikutnya dan tidak boleh diasumsikan oleh developer.
+
+## GitHub #283: Perapian UX uji end-to-end 28 November 2026
+
+**Keputusan:** cakupan C1 sampai C7 dan Q-PM1 mengikuti Keputusan Penyelarasan Q93 (Q-PM1) dan Q94 (bawaan jadwal dan periode C1). Requirement rinci: addendum **Penyelarasan UX issue #283** pada Workflow. Tidak menetapkan owner/sprint atau mengubah scope modul lain.
+
+- C1 (Q94): default jadwal/periode konsisten pada Rekomendasi, Rekap dan Dokumen Resmi; pilihan eksplisit tetap tervalidasi; Rekap tetap semua periode; Rekap/Dokumen Resmi dapat memilih jadwal dan periode sebelum sekali Terapkan.
+- C2: warning PJ memakai label katalog, bukan kode mentah; assignment tidak otomatis memberikan izin.
+- C3: petunjuk pencarian unit sebelum interaksi, no-match hanya sesudah pencarian sukses kosong; unit nonaktif tetap tersedia untuk diagnosis.
+- C4: persyaratan bukti yang terpenuhi tidak menampilkan kekurangan mode alternatif; evaluator dan gerbang server tidak berubah.
+- C5/C6: label PIC/Perencanaan eksplisit serta istilah F2 konsisten pada keempat consumer, termasuk daftar Pengukuran.
+- C7: petunjuk menghubungi pengelola akses berasal dari resolver server ketika aktor boleh mengubah RA tetapi izin pengajuan tidak tersedia, tanpa membocorkan detail deny atau menyamakan hambatan bisnis dengan masalah akses.
+- Q-PM1 (Q93): proyeksi catatan audit pengembalian/buka-kembali RA yang terikat versi, dengan alasan/nama/waktu/nomor versi; tanpa menulis ulang snapshot atau memberi izin audit umum.
+
+**Traceability Requirement/Task:** Plan 1.16, 1.21, 4.5, 6.7, 8.1/8.3/8.5, 11.3, 13.4; PRD §12/§14/§18/§22/§24; Workflow §7/§17/§20/§25 dan addendum #283; Keputusan Penyelarasan Q93 dan Q94. Pemetaan ini menyatakan area terdampak, bukan penyelesaian seluruh task/AC lama.

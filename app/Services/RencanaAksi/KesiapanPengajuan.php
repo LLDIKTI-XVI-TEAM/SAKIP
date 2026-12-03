@@ -8,6 +8,7 @@ use App\Models\JadwalSnapshot;
 use App\Models\JadwalTahunan;
 use App\Models\Kegiatan;
 use App\Models\KlaimKegiatan;
+use App\Models\Periode;
 use App\Models\PeriodeJadwal;
 use App\Models\RencanaAksi;
 use App\Models\RencanaAksiTarget;
@@ -172,12 +173,15 @@ class KesiapanPengajuan
     public function alasanKlaim(iterable $klaim, Collection $kegiatan, RencanaAksi $header, Collection $periodeEfektif, array $komponenIds, bool $tampilNama): array
     {
         $alasan = [];
+        // Salinan Q49 boleh bernama sama, jadi periode membedakan butir per klaim.
+        $namaPeriode = $tampilNama ? Periode::whereIn('id', $kegiatan->pluck('periode_id')->unique()->all())->pluck('nama', 'id') : collect();
         foreach ($klaim as $item) {
             $sumber = $kegiatan->get($item->kegiatan_id);
             if ($sumber === null || (string) $sumber->unit_id !== (string) $header->unit_id || (int) $sumber->tahun !== (int) $header->tahun
                 || ! $periodeEfektif->contains((string) $sumber->periode_id)
                 || ($item->komponen_id !== null && ! in_array((string) $item->komponen_id, $komponenIds, true))) {
-                $alasan[] = 'Klaim kegiatan "'.($sumber->nama ?? $item->kegiatan_id).'" tidak cocok dengan konteks beku terbaru rencana aksi; hapus atau perbaiki klaim tersebut.';
+                $label = $sumber === null ? "\"{$item->kegiatan_id}\"" : "\"{$sumber->nama}\" ({$namaPeriode->get((string) $sumber->periode_id)})";
+                $alasan[] = "Klaim kegiatan {$label} tidak cocok dengan konteks beku terbaru rencana aksi; hapus atau perbaiki klaim tersebut.";
             }
         }
         if (! $tampilNama && $alasan !== []) {
@@ -321,6 +325,8 @@ class KesiapanPengajuan
         $alasan = [];
         $evaluasi = [];
         $bermasalah = 0;
+        // Salinan Q49 boleh bernama sama, jadi periode membedakan butir per kegiatan.
+        $namaPeriode = Periode::whereIn('id', $kegiatan->pluck('periode_id')->unique()->all())->pluck('nama', 'id');
         foreach ($kegiatan->sortBy('id') as $item) {
             $dikecualikan = $dataAwal || in_array((string) $item->periode_id, $lampau, true);
             $hasil = $this->persyaratanKegiatan->evaluasi($item, [$indikatorId], $bukti->get((string) $item->id, collect()));
@@ -329,11 +335,12 @@ class KesiapanPengajuan
                 continue;
             }
             $kurang = PersyaratanPerencanaanKegiatan::kurang($hasil);
+            $label = "\"{$item->nama}\" ({$namaPeriode->get((string) $item->periode_id)})";
             if ($item->anggaran === null) {
-                $alasan[] = "Anggaran kegiatan \"{$item->nama}\" belum diisi.";
+                $alasan[] = "Anggaran kegiatan {$label} belum diisi.";
             }
             if ($kurang !== []) {
-                $alasan[] = "Kegiatan \"{$item->nama}\" belum memenuhi persyaratan perencanaan kegiatan: ".implode(', ', $kurang).'.';
+                $alasan[] = "Kegiatan {$label} belum memenuhi persyaratan perencanaan kegiatan: ".implode(', ', $kurang).'.';
             }
             $bermasalah += $item->anggaran === null || $kurang !== [] ? 1 : 0;
         }

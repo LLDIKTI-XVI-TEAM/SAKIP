@@ -32,7 +32,10 @@ function row(overrides: Partial<BarisRekap> = {}): BarisRekap {
         nilai: '30', status_perhitungan: 'terhitung', status_laporan: 'disahkan', capaian_persen: '150.00',
         keterangan_capaian: null, status_capaian: 'Belum ditetapkan',
         selisih_target_pk: '-40', alasan_tidak_dapat_dihitung: null, komponen: [],
-        narasi: { progres_kegiatan: 'Progres resmi', kendala_masalah: 'Kendala resmi', strategi_tindak_lanjut: 'Strategi resmi', tindak_lanjut_rekomendasi: 'Tindak lanjut resmi' },
+        narasi: {
+            progres_kegiatan: { keadaan: 'terisi', isi: 'Progres resmi' }, kendala_masalah: { keadaan: 'terisi', isi: 'Kendala resmi' },
+            strategi_tindak_lanjut: { keadaan: 'terisi', isi: 'Strategi resmi' }, tindak_lanjut_rekomendasi: { keadaan: 'terisi', isi: 'Tindak lanjut resmi' },
+        },
         kegiatan: [], bukti: { status: 'lengkap', total: 1, terpenuhi: 1, histori_tidak_dapat_dipenuhi: false },
         rekomendasi: { id: 'r1', isi: 'Rekomendasi disetujui', disetujui_pada: '2026-03-16T09:00:00+08:00', cadangan: false }, rekomendasi_sebelumnya: null,
         can: { lihat_kegiatan: true }, ...overrides,
@@ -41,7 +44,7 @@ function row(overrides: Partial<BarisRekap> = {}): BarisRekap {
 
 function props(rows: BarisRekap[] = [row()]): RekapProps {
     return { filters: { jadwal_id: 'j1', periode_id: 'p1' }, jadwal: { id: 'j1', tahun: 2026, status: 'aktif', renstra: 'Renstra Uji' },
-        pilihan_jadwal: [{ id: 'j1', label: '2026 · Renstra Uji' }, { id: 'j2', label: '2025 · Renstra Uji' }], pilihan_periode: [{ id: 'p1', nama: 'Triwulan I' }],
+        pilihan_jadwal: [{ id: 'j1', label: '2026 · Renstra Uji', periode: [{ id: 'p1', nama: 'Triwulan I', belum_dibuka: false }] }, { id: 'j2', label: '2025 · Renstra Uji', periode: [{ id: 'p2', nama: 'Triwulan II', belum_dibuka: false }] }], pilihan_periode: [{ id: 'p1', nama: 'Triwulan I' }],
         can: { ekspor: true }, ada_data_ekspor: rows.length > 0,
         baris: rows, pagination: { links: [], from: rows.length ? 1 : null, to: rows.length || null, total: rows.length } };
 }
@@ -221,14 +224,36 @@ it('menutup detail kegiatan menurut capability dan membedakan baris belum disahk
     expect(within(screen.getByText('Capaian terhadap target periode').parentElement!).getByText('Belum disahkan')).toBeTruthy();
     expect(within(screen.getByText('Selisih terhadap target PK').parentElement!).getByText('Belum disahkan')).toBeTruthy();
     expect(screen.getAllByText('Belum disahkan').length).toBeGreaterThan(1);
+    expect(within(screen.getByRole('heading', { level: 3, name: 'Analisis pengukuran' }).parentElement!).getByText('Belum disahkan')).toBeTruthy();
     expect(screen.queryByText('0,00%')).toBeNull();
+});
+
+it.each([
+    ['terisi', 'Tindak lanjut resmi', 'Tindak lanjut resmi'],
+    ['tidak_diisi', null, 'Tidak diisi'],
+    ['tidak_tercatat', null, 'Tidak tercatat pada versi ini'],
+    ['tanpa_rekomendasi', null, 'Tidak ada rekomendasi periode sebelumnya'],
+] as const)('memetakan keadaan narasi dari server ke teks: tindak lanjut %s', (keadaan, isiTindakLanjut, teks) => {
+    // Tindak lanjut hanya terisi atau tidak diisi bila ada rekomendasi; arahannya sengaja berbeda dari jawabannya.
+    const adaRekomendasi = keadaan === 'terisi' || keadaan === 'tidak_diisi';
+    render(<Rekap {...props([row({ rekomendasi_sebelumnya: adaRekomendasi ? { isi: 'Arahan periode sebelumnya', tahun: 2025 } : null, narasi: {
+        progres_kegiatan: { keadaan: 'terisi', isi: 'Progres resmi' }, kendala_masalah: { keadaan: 'tidak_diisi', isi: null },
+        strategi_tindak_lanjut: { keadaan: 'tidak_tercatat', isi: null }, tindak_lanjut_rekomendasi: { keadaan, isi: isiTindakLanjut },
+    } })])} />);
+    const isi = (label: string) => within(screen.getByText(label).parentElement!);
+    expect(isi('Progres kegiatan').getByText('Progres resmi')).toBeTruthy();
+    expect(isi('Kendala / masalah').getByText('Tidak diisi')).toBeTruthy();
+    expect(isi('Strategi tindak lanjut').getByText('Tidak tercatat pada versi ini')).toBeTruthy();
+    expect(isi('Tindak lanjut rekomendasi').getByText(teks)).toBeTruthy();
 });
 
 it('mengirim filter GET tanpa page lama, mereset periode saat jadwal berganti, dan menampilkan kegagalan jaringan', () => {
     render(<Rekap {...props()} />);
     fireEvent.change(screen.getByLabelText('Tahun / jadwal'), { target: { value: 'j2' } });
     expect((screen.getByLabelText('Periode') as HTMLSelectElement).value).toBe('');
-    expect((screen.getByLabelText('Periode') as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByLabelText('Periode') as HTMLSelectElement).disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText('Periode'), { target: { value: 'p2' } });
+    expect((screen.getByLabelText('Periode') as HTMLSelectElement).value).toBe('p2');
     fireEvent.submit(screen.getByRole('form', { name: 'Filter rekapitulasi' }));
     expect(request.get).toHaveBeenCalledWith('/laporan/rekap', expect.objectContaining({ preserveState: false }));
     act(() => { request.get.mock.calls[0][1].onNetworkError(); });

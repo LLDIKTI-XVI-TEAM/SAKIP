@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
@@ -1226,12 +1227,11 @@ class MasterUnitOrganisasiTest extends TestCase
 
         // 1. Mutasi POST dengan header X-Inertia yang ditolak menghasilkan respons JSON 403 dengan pesan
         $responseMutation = $this->actingAs($this->pegawai)
-            ->withHeader('X-Inertia', 'true')
             ->post("/unit/{$unit->id}", [
                 'nama' => 'Unit Diubah Ilegal',
                 'status' => 'aktif',
                 'version_token' => $unit->getVersionToken(),
-            ]);
+            ], ['X-Inertia' => 'true']);
 
         $responseMutation->assertStatus(403);
         $this->assertTrue(
@@ -1240,19 +1240,28 @@ class MasterUnitOrganisasiTest extends TestCase
         );
         $this->assertNotEmpty($responseMutation->json('message'));
 
-        // 2. Kunjungan GET dengan header X-Inertia yang ditolak TIDAK menghasilkan plain JSON 403
+        // 2. Kunjungan GET dengan header X-Inertia yang ditolak merender respons Inertia Errors/403
         $responseGet = $this->actingAs($this->pegawai)
-            ->withHeaders([
+            ->get('/unit', [
                 'X-Inertia' => 'true',
-                'X-Inertia-Version' => Inertia::getVersion(),
-            ])
-            ->get('/unit');
+                'X-Inertia-Version' => (string) Inertia::getVersion(),
+            ]);
 
-        $responseGet->assertStatus(403);
-        $this->assertFalse(
-            str_contains((string) $responseGet->headers->get('Content-Type'), 'application/json'),
-            'Kunjungan GET Inertia yang ditolak tidak boleh mengembalikan respons JSON biasa.'
-        );
+        $responseGet->assertStatus(403)
+            ->assertHeader('X-Inertia', 'true')
+            ->assertJsonPath('component', 'Errors/403')
+            ->assertJsonPath('props.status', 403)
+            ->assertJsonPath('props.message', 'Anda tidak memiliki akses ke halaman ini.');
+
+        // 3. Kunjungan GET HTML biasa yang ditolak merender halaman Inertia Errors/403
+        $this->actingAs($this->pegawai)
+            ->get('/unit')
+            ->assertStatus(403)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Errors/403')
+                ->where('status', 403)
+                ->where('message', 'Anda tidak memiliki akses ke halaman ini.')
+            );
     }
 
     /**

@@ -12,6 +12,7 @@ import { arahLabel, tipePerhitunganLabel } from '@/lib/indikator';
 import { useFormatNilai } from '@/Pages/Pengukuran/formatNilai';
 import type { IndikatorArah, IndikatorTipePerhitungan } from '@/types/sasaran-indikator';
 import AjukanPanel from './AjukanPanel';
+import CatatanPengembalian from './CatatanPengembalian';
 import BuktiPanel from './BuktiPanel';
 import JudulLangkah from '@/Components/JudulLangkah';
 import MatriksTarget from './MatriksTarget';
@@ -335,6 +336,7 @@ function RencanaAksiForm({ rencanaAksi, bukti, kegiatan }: ShowProps) {
                     </CardContent>
                 </Card>
 
+                {rencanaAksi.status_alur === 'dikembalikan' && <CatatanPengembalian catatan={rencanaAksi.catatan_pengembalian} />}
                 {(infoVersi || infoHanyaBaca || infoKoreksi || infoTerkunci) && (
                     <section aria-label="Pemberitahuan" className="space-y-2">
                         {/* Status beku: isi yang direviu adalah versi pengajuan, bukan draf hidup. */}

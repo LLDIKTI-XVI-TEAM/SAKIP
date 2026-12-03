@@ -90,8 +90,8 @@ function buatPayload(ubah: Partial<RencanaAksiPayload> = {}): RencanaAksiPayload
             target_pk: '100.00',
             periode_id: P2,
         },
-        pengajuan: { siap: true, alasan: [] },
-        versi_pengajuan: null,
+        pengajuan: { petunjuk_akses: null, siap: true, alasan: [] },
+        versi_pengajuan: null, catatan_pengembalian: null,
         can: { view: true, update: true, submit: true },
         ...ubah,
     };
@@ -116,7 +116,7 @@ describe('pengajuan rencana aksi di halaman Show', () => {
     it('tidak menampilkan tombol ajukan tanpa can.submit, tetapi kartu kesiapan tetap tampil', () => {
         render(<RencanaAksiShow rencanaAksi={buatPayload({
             can: { view: true, update: true, submit: false },
-            pengajuan: { siap: false, alasan: ['Target periode Triwulan II belum lengkap.'] },
+            pengajuan: { petunjuk_akses: null, siap: false, alasan: ['Target periode Triwulan II belum lengkap.'] },
         })} />);
 
         expect(screen.queryByRole('button', { name: TOMBOL_AJUKAN })).toBeNull();
@@ -130,14 +130,32 @@ describe('pengajuan rencana aksi di halaman Show', () => {
         expect(screen.getByText('Isi sudah lengkap. Pengajuan belum tersedia untuk akun Anda saat ini.')).toBeTruthy();
         expect(screen.queryByText('Semua syarat pengajuan terpenuhi.')).toBeNull();
         expect(screen.queryByRole('button', { name: TOMBOL_AJUKAN })).toBeNull();
+        expect(screen.queryByText(/Hubungi pengelola akses/)).toBeNull();
+    });
+
+    it('menampilkan petunjuk akses dari server serta catatan versi yang dikembalikan sebagai teks', () => {
+        render(<RencanaAksiShow rencanaAksi={buatPayload({ status_alur: 'dikembalikan', can: { view: true, update: true, submit: false },
+            pengajuan: { siap: true, alasan: [], petunjuk_akses: 'Hubungi pengelola akses untuk memeriksa kewenangan pengajuan Anda.' },
+            catatan_pengembalian: { jenis: 'kembalikan', alasan: '<script>contoh</script>\nPerbaiki uraian.', pengembali: 'Verifikator uji', waktu: '2026-10-01T01:00:00Z', nomor_versi: 1 } })} />);
+        expect(screen.getByText(/Hubungi pengelola akses/)).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Catatan pengembalian' })).toBeTruthy();
+        expect(screen.getByText(/<script>contoh<\/script>/).querySelector('script')).toBeNull();
     });
 
     it('menampilkan alasan dan menonaktifkan tombol saat belum siap', () => {
-        render(<RencanaAksiShow rencanaAksi={buatPayload({ pengajuan: { siap: false, alasan: ['Target periode Triwulan II belum lengkap.'] } })} />);
+        render(<RencanaAksiShow rencanaAksi={buatPayload({ pengajuan: { petunjuk_akses: null, siap: false, alasan: ['Target periode Triwulan II belum lengkap.'] } })} />);
 
         expect(screen.getByText('Target periode Triwulan II belum lengkap.')).toBeTruthy();
         expect(screen.queryByText('Simpan draf untuk memperbarui hasil.')).toBeNull();
         expect(screen.getByRole<HTMLButtonElement>('button', { name: TOMBOL_AJUKAN }).disabled).toBe(true);
+    });
+
+    it('alasan kembar tetap tampil sebanyak datanya setelah render ulang', () => {
+        const kembar = 'Kegiatan "Bimtek" belum memenuhi persyaratan perencanaan kegiatan: RAB.';
+        const { rerender } = render(<RencanaAksiShow rencanaAksi={buatPayload({ pengajuan: { siap: false, alasan: ['Anggaran kegiatan "Rapat" belum diisi.', kembar, kembar] } })} />);
+        rerender(<RencanaAksiShow rencanaAksi={buatPayload({ pengajuan: { siap: false, alasan: [kembar, kembar] } })} />);
+
+        expect(screen.getAllByRole('listitem').map((butir) => butir.textContent)).toEqual([kembar, kembar]);
     });
 
     it('membuka modal lalu mengirim expected_versi ke route ajukan', async () => {

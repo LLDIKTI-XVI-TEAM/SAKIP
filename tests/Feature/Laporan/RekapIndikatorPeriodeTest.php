@@ -15,6 +15,7 @@ use App\Models\RencanaAksiVersi;
 use App\Models\StatusCapaian;
 use App\Models\Unit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -30,7 +31,8 @@ class RekapIndikatorPeriodeTest extends TestCase
 {
     use CreatesPengukuranFixture, RefreshDatabase;
 
-    private function versi(array $data = [], bool $sah = true, int $nomor = 1, ?RencanaAksiVersi $ra = null): KinerjaSnapshot
+    /** `$tanpa` melepas kunci dari snapshot untuk meniru versi lama yang belum membekukannya. */
+    private function versi(array $data = [], bool $sah = true, int $nomor = 1, ?RencanaAksiVersi $ra = null, array $tanpa = []): KinerjaSnapshot
     {
         return KinerjaSnapshot::create([
             'pengukuran_id' => $this->pengukuran->id, 'rencana_aksi_versi_id' => ($ra ?? $this->planVersion)->id,
@@ -38,7 +40,7 @@ class RekapIndikatorPeriodeTest extends TestCase
             'diajukan_by' => $this->actor->id, 'diajukan_at' => now(), 'jalur_pengajuan' => 'perencanaan',
             'dasar_izin_pengajuan' => ['fixture' => 'sintetis'],
             'disahkan_by' => $sah ? $this->actor->id : null, 'disahkan_at' => $sah ? now() : null,
-            'snapshot' => [
+            'snapshot' => Arr::except([
                 'indikator' => [...$this->context->only(['nama', 'definisi', 'satuan', 'arah', 'tipe_perhitungan', 'presisi', 'desimal_tampilan']), 'kode' => 'I-BEKU'],
                 'unit_kerja' => ['id' => $this->unit->id, 'nama' => 'Unit beku'],
                 'sasaran' => ['id' => $this->pengukuran->indikator->sasaran_strategis_id, 'kode' => 'S-BEKU', 'deskripsi' => 'Sasaran beku'],
@@ -50,7 +52,7 @@ class RekapIndikatorPeriodeTest extends TestCase
                 'strategi_tindak_lanjut' => 'Strategi resmi', 'tindak_lanjut_rekomendasi' => 'Tindak lanjut resmi',
                 'komponen' => [], 'klaim' => [], 'persyaratan_bukti' => [], 'bukti_dukungs' => [],
                 ...$data,
-            ],
+            ], $tanpa),
         ]);
     }
 
@@ -99,7 +101,7 @@ class RekapIndikatorPeriodeTest extends TestCase
             ->where('baris.0.pic_saat_ini.id', $pengganti->id)->where('baris.0.nilai', '30')
             ->where('baris.0.target_periode', '20')->where('baris.0.target_pk', '70')
             ->where('baris.0.capaian_persen', '150.00')->where('baris.0.selisih_target_pk', '-40')
-            ->where('baris.0.narasi.progres_kegiatan', 'Progres resmi'));
+            ->where('baris.0.narasi.progres_kegiatan', ['keadaan' => 'terisi', 'isi' => 'Progres resmi']));
         $this->assertSame($audit, AuditLog::count());
     }
 
@@ -161,6 +163,21 @@ class RekapIndikatorPeriodeTest extends TestCase
             ->where('baris.0.versi.id', $version->id)->where('baris.0.sasaran', null)
             ->where('baris.0.kegiatan.0.anggaran', null)->where('baris.0.kegiatan.0.anggaran_tercatat', false)
             ->where('baris.0.kegiatan.0.kegiatan_bersama', null));
+    }
+
+    /** #279 AC-2 (Q92 butir 1): baris belum disahkan membaca sasaran dari versi RA disahkan terbaru, bukan master. */
+    public function test_baris_belum_disahkan_membaca_sasaran_dari_versi_ra_disahkan_bukan_master(): void
+    {
+        $this->actingAs($this->actor)->get($this->url())->assertOk()->assertInertia(fn ($page) => $page
+            ->where('baris.0.status_laporan', 'belum_disahkan')->where('baris.0.sasaran', null));
+
+        RencanaAksiVersi::create([...$this->planVersion->only(['rencana_aksi_id', 'jadwal_snapshot_id', 'diajukan_by', 'diajukan_at', 'jalur_pengajuan', 'dasar_izin_pengajuan', 'disahkan_by', 'disahkan_at']),
+            'nomor' => 2, 'snapshot' => [...$this->planVersion->snapshot,
+                'sasaran' => ['id' => $this->pengukuran->indikator->sasaran_strategis_id, 'kode' => 'S-CANARY-RA-279', 'deskripsi' => 'Sasaran beku RA']]]);
+
+        $this->get($this->url())->assertOk()->assertInertia(fn ($page) => $page
+            ->where('baris.0.status_laporan', 'belum_disahkan')->where('baris.0.versi', null)
+            ->where('baris.0.sasaran.kode', 'S-CANARY-RA-279')->where('baris.0.sasaran.deskripsi', 'Sasaran beku RA'));
     }
 
     public function test_sasaran_resmi_yang_tidak_tercatat_tidak_diisi_dari_pasangan_ra(): void
@@ -417,7 +434,7 @@ class RekapIndikatorPeriodeTest extends TestCase
     #[DataProvider('peranPenyetujuRekomendasi')]
     public function test_rekomendasi_hanya_yang_disetujui_dan_berbeda_dari_rekomendasi_sebelumnya(string $peran, bool $cadangan): void
     {
-        $this->versi(['rekomendasi_sebelumnya' => ['isi' => 'Rekomendasi sebelumnya beku']]);
+        $this->versi(['rekomendasi_sebelumnya' => ['isi' => 'Rekomendasi sebelumnya beku', 'tahun' => 2025]]);
         RekomendasiPimpinan::create(['indikator_id' => $this->pengukuran->indikator_id, 'tahun' => 2026, 'periode_id' => $this->pengukuran->periode_id,
             'isi' => 'Rekomendasi berlaku', 'ditetapkan_oleh' => $this->actor->id, 'status' => 'disetujui', 'disetujui_oleh' => $this->actor->id,
             'disetujui_oleh_role' => $peran, 'disetujui_pada' => now(), 'created_at' => now()]);
@@ -427,6 +444,62 @@ class RekapIndikatorPeriodeTest extends TestCase
             ->where('baris.0.rekomendasi.isi', 'Rekomendasi berlaku')->where('baris.0.rekomendasi.cadangan', $cadangan)
             ->where('baris.0.rekomendasi_sebelumnya.isi', 'Rekomendasi sebelumnya beku'))
             ->assertDontSee('CANARY-REKOMENDASI-DRAF');
+    }
+
+    /** @return array<string, array{array<string, mixed>, string, string|null, string}> */
+    public static function keadaanTindakLanjut(): array
+    {
+        // periode_nama bukan bagian bentuk producer; disisipkan untuk membuktikan pembaca tidak meneruskannya.
+        $rekomendasi = ['id' => 'rekomendasi-beku', 'isi' => 'Rekomendasi beku', 'tahun' => 2025, 'periode_id' => 'periode-beku',
+            'disetujui_pada' => '2025-12-20T09:00:00+08:00', 'periode_nama' => 'CANARY-PERIODE'];
+
+        return [
+            'kunci rekomendasi tidak dibekukan' => [[], 'tidak_tercatat', null, 'Tidak tercatat pada versi ini'],
+            'tanpa rekomendasi' => [['rekomendasi_sebelumnya' => null, 'tindak_lanjut_rekomendasi' => null], 'tanpa_rekomendasi', null, 'Tidak ada rekomendasi periode sebelumnya'],
+            'tanpa rekomendasi dengan sisa teks draf' => [['rekomendasi_sebelumnya' => null, 'tindak_lanjut_rekomendasi' => 'CANARY-SISA-DRAF'], 'tanpa_rekomendasi', null, 'Tidak ada rekomendasi periode sebelumnya'],
+            'ada rekomendasi dan tindak lanjut terisi' => [['rekomendasi_sebelumnya' => $rekomendasi], 'terisi', 'Tindak lanjut resmi', 'Tindak lanjut resmi'],
+            'ada rekomendasi tetapi tindak lanjut kosong' => [['rekomendasi_sebelumnya' => $rekomendasi, 'tindak_lanjut_rekomendasi' => null], 'tidak_diisi', null, 'Tidak diisi'],
+        ];
+    }
+
+    /** Penentu keadaan tindak lanjut adalah kunci rekomendasi_sebelumnya, bukan kunci tindak lanjutnya sendiri. */
+    #[DataProvider('keadaanTindakLanjut')]
+    public function test_tindak_lanjut_rekomendasi_mengikuti_kunci_rekomendasi_sebelumnya(array $data, string $keadaan, ?string $isi, string $sel): void
+    {
+        $this->versi($data);
+        $this->actingAs($this->actor)->get($this->url())->assertOk()->assertInertia(fn ($page) => $page
+            ->where('baris.0.narasi.tindak_lanjut_rekomendasi', ['keadaan' => $keadaan, 'isi' => $isi])
+            ->where('baris.0.rekomendasi_sebelumnya', isset($data['rekomendasi_sebelumnya']) ? ['isi' => 'Rekomendasi beku', 'tahun' => 2025] : null))
+            ->assertDontSee('CANARY-');
+        $book = $this->ekspor();
+        $this->assertSame($sel, $this->isiSheet($book)[0]['Tindak Lanjut Rekomendasi']);
+        $book->disconnectWorksheets();
+    }
+
+    public function test_narasi_kosong_ditulis_tidak_diisi_dan_kunci_yang_tidak_dibekukan_tetap_tidak_tercatat(): void
+    {
+        $this->versi(['progres_kegiatan' => null, 'kendala_masalah' => '   '], tanpa: ['strategi_tindak_lanjut']);
+        $this->actingAs($this->actor)->get($this->url())->assertOk()->assertInertia(fn ($page) => $page
+            ->where('baris.0.narasi.progres_kegiatan', ['keadaan' => 'tidak_diisi', 'isi' => null])
+            ->where('baris.0.narasi.kendala_masalah', ['keadaan' => 'tidak_diisi', 'isi' => null])
+            ->where('baris.0.narasi.strategi_tindak_lanjut', ['keadaan' => 'tidak_tercatat', 'isi' => null]));
+        $book = $this->ekspor();
+        $row = $this->isiSheet($book)[0];
+        $this->assertSame('Tidak diisi', $row['Progres Kegiatan']);
+        $this->assertSame('Tidak diisi', $row['Kendala / Masalah']);
+        $this->assertSame('Tidak tercatat pada versi ini', $row['Strategi Tindak Lanjut']);
+        $book->disconnectWorksheets();
+    }
+
+    public function test_ekspor_baris_belum_disahkan_tidak_memuat_narasi_versi_yang_belum_sah(): void
+    {
+        $this->versi(['progres_kegiatan' => 'CANARY-DRAF'], false);
+        $book = $this->ekspor();
+        $row = $this->isiSheet($book)[0];
+        foreach (['Progres Kegiatan', 'Kendala / Masalah', 'Strategi Tindak Lanjut', 'Tindak Lanjut Rekomendasi'] as $kolom) {
+            $this->assertSame('Belum disahkan', $row[$kolom]);
+        }
+        $book->disconnectWorksheets();
     }
 
     public function test_penanda_tidak_dapat_dihitung_menyertakan_alasan_resmi(): void

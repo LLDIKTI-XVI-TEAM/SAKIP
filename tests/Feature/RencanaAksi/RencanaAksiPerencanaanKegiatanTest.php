@@ -53,7 +53,7 @@ class RencanaAksiPerencanaanKegiatanTest extends TestCase
 
     public function test_kegiatan_beranggaran_tanpa_rab_ditolak_dengan_daftar_lalu_diterima_setelah_rab_diunggah(): void
     {
-        $pesan = 'Kegiatan "Bimtek penjaminan mutu" belum memenuhi persyaratan perencanaan kegiatan: RAB.';
+        $pesan = 'Kegiatan "Bimtek penjaminan mutu" (Triwulan I) belum memenuhi persyaratan perencanaan kegiatan: RAB.';
 
         $this->ajukan($this->fixture['pic'])->assertSessionHasErrors(['pengajuan' => $pesan]);
         $this->assertDatabaseCount('rencana_aksi_versi', 0);
@@ -78,7 +78,7 @@ class RencanaAksiPerencanaanKegiatanTest extends TestCase
         $this->kegiatan->update(['anggaran' => 0]);
         $kak = $this->persyaratan(['nama' => 'KAK']);
 
-        $this->ajukan($this->fixture['pic'])->assertSessionHasErrors(['pengajuan' => 'Kegiatan "Bimtek penjaminan mutu" belum memenuhi persyaratan perencanaan kegiatan: KAK.']);
+        $this->ajukan($this->fixture['pic'])->assertSessionHasErrors(['pengajuan' => 'Kegiatan "Bimtek penjaminan mutu" (Triwulan I) belum memenuhi persyaratan perencanaan kegiatan: KAK.']);
         $this->berkas($kak);
         $this->ajukan($this->fixture['pic'])->assertSessionHasNoErrors();
         $this->assertSame(['KAK'], array_column(RencanaAksiVersi::sole()->snapshot['persyaratan_kegiatan'][0]['persyaratan'], 'nama'));
@@ -90,7 +90,7 @@ class RencanaAksiPerencanaanKegiatanTest extends TestCase
 
         // RAB hanya dituntut untuk anggaran lebih dari 0 (Q42 §42.3 butir 3); anggaran kosong cukup ditolak sebagai belum diisi.
         $this->ajukan($this->fixture['pic'])->assertSessionHasErrors('pengajuan');
-        $this->assertSame(['Anggaran kegiatan "Bimtek penjaminan mutu" belum diisi.'], session('errors')->get('pengajuan'));
+        $this->assertSame(['Anggaran kegiatan "Bimtek penjaminan mutu" (Triwulan I) belum diisi.'], session('errors')->get('pengajuan'));
         $this->assertDatabaseCount('rencana_aksi_versi', 0);
     }
 
@@ -102,7 +102,7 @@ class RencanaAksiPerencanaanKegiatanTest extends TestCase
         $this->persyaratan(['nama' => 'Laporan indikator lain', 'indikator_id' => $lain->id]);
         $this->persyaratan(['nama' => 'Laporan indikator ini', 'indikator_id' => $this->fixture['indikator']->id]);
 
-        $this->ajukan($this->fixture['pic'])->assertSessionHasErrors(['pengajuan' => 'Kegiatan "Bimtek penjaminan mutu" belum memenuhi persyaratan perencanaan kegiatan: Laporan indikator ini.']);
+        $this->ajukan($this->fixture['pic'])->assertSessionHasErrors(['pengajuan' => 'Kegiatan "Bimtek penjaminan mutu" (Triwulan I) belum memenuhi persyaratan perencanaan kegiatan: Laporan indikator ini.']);
     }
 
     public function test_tanpa_izin_baca_kegiatan_nama_kegiatan_tidak_disebut(): void
@@ -138,7 +138,7 @@ class RencanaAksiPerencanaanKegiatanTest extends TestCase
         $this->rab->update(['izinkan_file' => true, 'izinkan_tautan' => false, 'izinkan_teks' => false]);
         Pengaturan::updateOrCreate(['kunci' => 'berkas.unggahan_aktif'], ['grup' => 'berkas', 'nilai' => 'false', 'tipe' => 'boolean']);
 
-        $this->ajukan($this->fixture['pic'])->assertSessionHasErrors(['pengajuan' => 'Kegiatan "Bimtek penjaminan mutu" belum memenuhi persyaratan perencanaan kegiatan: RAB.']);
+        $this->ajukan($this->fixture['pic'])->assertSessionHasErrors(['pengajuan' => 'Kegiatan "Bimtek penjaminan mutu" (Triwulan I) belum memenuhi persyaratan perencanaan kegiatan: RAB.']);
         $this->assertDatabaseCount('rencana_aksi_versi', 0);
     }
 
@@ -151,6 +151,28 @@ class RencanaAksiPerencanaanKegiatanTest extends TestCase
         // Persyaratan pelaksanaan diperiksa saat kegiatan ditandai terlaksana, bukan saat RA diajukan.
         $this->berkas($this->rab);
         $this->ajukan($this->fixture['pic'])->assertSessionHasNoErrors();
+    }
+
+    public function test_kegiatan_bernama_sama_di_dua_periode_menghasilkan_satu_butir_kesiapan_per_kegiatan_beserta_periodenya(): void
+    {
+        // Salinan Q49: kegiatan bernama sama pada dua periode, keduanya beranggaran tanpa RAB.
+        foreach (['periode1', 'periode2'] as $periode) {
+            $salinan = Kegiatan::create(['unit_id' => $this->fixture['unit']->id, 'tahun' => 2026, 'periode_id' => $this->fixture[$periode]->id,
+                'nama' => 'Bimbingan teknis operator', 'anggaran' => 15000000, 'created_by' => $this->fixture['pic']->id]);
+            KlaimKegiatan::create(['rencana_aksi_id' => $this->header->id, 'kegiatan_id' => $salinan->id, 'arah_dampak' => 'menambah',
+                'sumber_klaim' => 'rencana_aksi', 'created_by' => $this->fixture['pic']->id, 'created_at' => now()]);
+        }
+
+        $this->actingAs($this->fixture['pic'])->get("/rencana-aksi/{$this->header->id}")->assertOk()
+            ->assertInertia(fn ($page) => $page->where('rencanaAksi.pengajuan.alasan', function ($alasan): bool {
+                $butir = collect($alasan)->filter(fn (string $pesan): bool => str_contains($pesan, 'Bimbingan teknis operator'))->values()->all();
+                $this->assertSame([
+                    'Kegiatan "Bimbingan teknis operator" (Triwulan I) belum memenuhi persyaratan perencanaan kegiatan: RAB.',
+                    'Kegiatan "Bimbingan teknis operator" (Triwulan II) belum memenuhi persyaratan perencanaan kegiatan: RAB.',
+                ], $butir);
+
+                return true;
+            }));
     }
 
     private function ajukan(User $aktor): TestResponse

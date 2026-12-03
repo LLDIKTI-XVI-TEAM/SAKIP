@@ -51,7 +51,7 @@ const rencanaAksi: ReviewRencanaAksi = {
     can: { verifikasi: false, kembalikan: true, sahkan: false, buka_kembali: false, evidence: true, kegiatan: true },
     businessErrors: { verifikasi: [], kembalikan: [], sahkan: ['F1: pengaju tidak boleh mengesahkan pengajuannya sendiri.'], buka_kembali: [] },
     pengesahan: null,
-    dibuka_kembali: false,
+    dibuka_kembali: false, catatan_pengembalian: null, catatan_pengembalian_diperlukan: false,
     histori: [{ id: 'versi-2', nomor: 2, diajukan_at: '2026-10-01T01:00:00Z', jalur_pengajuan: 'pic' }, { id: 'versi-1', nomor: 1, diajukan_at: '2026-09-01T01:00:00Z', jalur_pengajuan: 'perencanaan' }],
     pagination: { current_page: 1, last_page: 1, total: 2, prev_page_url: null, next_page_url: null },
 };
@@ -93,7 +93,7 @@ it('mengumpulkan keterangan versi beku, pengesahan, dibuka kembali, dan aksi tid
     renderReview({ status_alur: 'disahkan', businessErrors: { verifikasi: [], kembalikan: [], sahkan: [], buka_kembali: [] }, pengesahan: { oleh: 'Perencana Pengesah', pada: null, self_approval: true } });
     wilayah = within(screen.getByRole('region', { name: 'Pemberitahuan' }));
     expect(wilayah.getByText(/Disahkan oleh Perencana Pengesah/)).toBeTruthy();
-    expect(wilayah.getByText(/self-approval/)).toBeTruthy();
+    expect(wilayah.getByText('Persetujuan sendiri (jalur Perencanaan)')).toBeTruthy();
     cleanup();
 
     renderReview({ status_alur: 'dikembalikan', dibuka_kembali: true, businessErrors: { verifikasi: [], kembalikan: [], sahkan: [], buka_kembali: [] } });

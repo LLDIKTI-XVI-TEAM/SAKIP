@@ -15,7 +15,7 @@ import { useFormatTanggal } from '@/hooks/useFormatTanggal';
 import { peranKomponenLabel } from '@/lib/indikator';
 import { formatRupiah } from '@/lib/rupiah';
 import { statusKegiatanConfig } from '@/types/kegiatan';
-import type { BarisRekap, RekapProps } from '@/types/laporan';
+import type { BarisRekap, KeadaanNarasi, RekapProps } from '@/types/laporan';
 
 const tidakTercatat = 'Tidak tercatat pada versi ini';
 const status: Record<BarisRekap['status_laporan'], { label: string; variant: BadgeVariant }> = {
@@ -29,6 +29,10 @@ const status: Record<BarisRekap['status_laporan'], { label: string; variant: Bad
 const labelNarasi = {
     progres_kegiatan: 'Progres kegiatan', kendala_masalah: 'Kendala / masalah',
     strategi_tindak_lanjut: 'Strategi tindak lanjut', tindak_lanjut_rekomendasi: 'Tindak lanjut rekomendasi',
+};
+// Keadaan ditentukan server; halaman hanya memetakannya ke teks yang sama dengan ekspor.
+const narasiKosong: Record<Exclude<KeadaanNarasi, 'terisi'>, string> = {
+    tidak_tercatat: tidakTercatat, tidak_diisi: 'Tidak diisi', tanpa_rekomendasi: 'Tidak ada rekomendasi periode sebelumnya',
 };
 
 function Data({ label, children }: { label: string; children: ReactNode }) {
@@ -86,10 +90,14 @@ function IsiBaris({ row }: { row: BarisRekap }) {
 
 function RincianBaris({ row }: { row: BarisRekap }) {
     const sah = row.versi !== null;
+    const narasi = row.narasi;
     return <div className="grid gap-6 pt-5 xl:grid-cols-3">
         <section className="min-w-0">
             <h3 className="mb-4 text-sm font-semibold">Analisis pengukuran</h3>
-            {!row.narasi ? <p className="text-sm text-muted">Belum disahkan</p> : <dl className="space-y-4">{(Object.keys(labelNarasi) as (keyof typeof labelNarasi)[]).map((key) => <Data key={key} label={labelNarasi[key]}><span className="whitespace-pre-wrap">{row.narasi?.[key] ?? tidakTercatat}</span></Data>)}</dl>}
+            {!narasi ? <p className="text-sm text-muted">Belum disahkan</p> : <dl className="space-y-4">{(Object.keys(labelNarasi) as (keyof typeof labelNarasi)[]).map((key) => {
+                const { keadaan, isi } = narasi[key];
+                return <Data key={key} label={labelNarasi[key]}><span className="whitespace-pre-wrap">{keadaan === 'terisi' ? isi : narasiKosong[keadaan]}</span></Data>;
+            })}</dl>}
             {row.rekomendasi_sebelumnya?.isi && <details className="mt-4 text-xs"><summary className="cursor-pointer rounded py-1 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25">Rekomendasi yang ditindaklanjuti</summary><p className="mt-2 whitespace-pre-wrap break-words leading-relaxed">{row.rekomendasi_sebelumnya.isi}</p></details>}
         </section>
         <section className="min-w-0 border-t border-border pt-5 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
@@ -114,8 +122,9 @@ function RincianBaris({ row }: { row: BarisRekap }) {
     </div>;
 }
 
-export default function Rekap({ filters, jadwal, pilihan_jadwal, pilihan_periode, baris, pagination, can, ada_data_ekspor }: RekapProps) {
+export default function Rekap({ filters, jadwal, pilihan_jadwal, baris, pagination, can, ada_data_ekspor }: RekapProps) {
     const form = useForm({ ...filters });
+    const periodePilihan = pilihan_jadwal.find((item) => item.id === form.data.jadwal_id)?.periode ?? [];
     const [failure, setFailure] = useState('');
     const [downloadFailure, setDownloadFailure] = useState('');
     const [downloading, setDownloading] = useState(false);
@@ -193,9 +202,8 @@ export default function Rekap({ filters, jadwal, pilihan_jadwal, pilihan_periode
                         <Select label="Tahun / jadwal" labelClassName="sr-only" value={form.data.jadwal_id} disabled={form.processing || downloading || pilihan_jadwal.length === 0} error={form.errors.jadwal_id}
                             options={pilihan_jadwal.length ? [{ value: '', label: 'Pilih tahun / jadwal' }, ...pilihan_jadwal.map((j) => ({ value: j.id, label: j.label }))] : [{ value: '', label: 'Belum ada jadwal' }]}
                             onChange={(event) => { form.setData({ jadwal_id: event.target.value, periode_id: '' }); }} />
-                        <Select label="Periode" labelClassName="sr-only" value={form.data.periode_id} disabled={form.processing || downloading || form.data.jadwal_id !== filters.jadwal_id} error={form.errors.periode_id}
-                            options={[{ value: '', label: 'Semua periode efektif' }, ...pilihan_periode.map((p) => ({ value: p.id, label: p.nama }))]}
-                            helperText={form.data.jadwal_id !== filters.jadwal_id ? 'Terapkan jadwal untuk memuat pilihan periodenya.' : undefined}
+                        <Select label="Periode" labelClassName="sr-only" value={form.data.periode_id} disabled={form.processing || downloading || !form.data.jadwal_id} error={form.errors.periode_id}
+                            options={[{ value: '', label: 'Semua periode efektif' }, ...periodePilihan.map((p) => ({ value: p.id, label: p.nama }))]}
                             onChange={(event) => form.setData('periode_id', event.target.value)} />
                         <Button type="submit" className="h-[42px] justify-self-start" isLoading={form.processing} disabled={downloading || !form.data.jadwal_id}>Terapkan</Button>
                     </div>

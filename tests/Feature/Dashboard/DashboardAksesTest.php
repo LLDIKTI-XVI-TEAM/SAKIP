@@ -23,9 +23,25 @@ class DashboardAksesTest extends TestCase
         return $user;
     }
 
-    public function test_pic_tanpa_peran_dashboard_ditolak(): void
+    public function test_pic_tanpa_peran_dashboard_diarahkan_ke_halaman_menunggu_peran(): void
     {
         $pic = $this->jadikanPic(User::factory()->create(['status' => 'aktif']));
+
+        $this->actingAs($pic)->get('/dashboard')->assertRedirect(route('auth.pending'));
+    }
+
+    public function test_pic_dengan_peran_tanpa_izin_dashboard_ditolak_403(): void
+    {
+        $pic = $this->jadikanPic($this->userWithRole('pegawai'));
+        DB::table('user_permission_denied')->insert([
+            'id' => (string) Str::uuid(),
+            'user_id' => $pic->id,
+            'permission_id' => Permission::where('kode', 'dashboard:read')->value('id'),
+            'unit_id' => null,
+            'alasan' => 'Deny dashboard PIC pengujian',
+            'ditetapkan_oleh' => $this->actor->id,
+            'created_at' => now(),
+        ]);
 
         $this->actingAs($pic)->get('/dashboard')->assertForbidden();
     }

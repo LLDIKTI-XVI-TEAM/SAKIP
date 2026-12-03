@@ -1304,6 +1304,8 @@ _Status implementasi: lihat ISS-02.05; AC-4 adalah arsip/never-delete, bukan pen
 
 ### US-06.01 · Pencatatan Rencana Kegiatan Unit
 
+> **Q95 (2 Desember 2026, issue #294):** tanggal rencana kegiatan bersifat opsional; bila diisi, wajib berada di dalam rentang tanggal periode kegiatan pada tahun kegiatan dengan aturan yang sama seperti tanggal realisasi (Q70 §70.1 butir 3d). Diperiksa di server saat tambah kegiatan dari Rencana Aksi (periode utama) dan saat data rencana disimpan, termasuk data lama dan perubahan periode; data lama di luar rentang tetap terbaca. **Status implementasi (2026-12-03):** service bersama `RentangTanggalKegiatan` dipakai `TambahKegiatanRencanaAksi`, `SimpanKegiatan`, dan `CatatRealisasiKegiatan`. Bukti otomatis: `KegiatanRencanaAksiTest` (di luar rentang, batas inklusif dan kosong, rentang belum diatur) dan `KegiatanHttpTest::test_ubah_menolak_tanggal_rencana_di_luar_rentang_periode_tanpa_mengubah_data`. AC tidak berubah; belum merge dan belum UAT.
+
 > **Q74 (23 Oktober 2026):** menu Kegiatan dihapus; kegiatan dibuat dan diedit dari halaman kegiatan Rencana Aksi (US-06.09). Aturan isian kegiatan pada story ini tetap.
 
 > **Q42, Q49 (13 Oktober 2026):** `nama` kegiatan hingga 500 karakter dan `tujuan` opsional diterapkan oleh PR #97 (migrasi `2026_10_14_000001`, validasi request, dan form; Q49 §49.1). PR #97 tidak diperluas untuk anggaran: input, tampilan, dan penjumlahan anggaran dikerjakan pada US-06.08 (Q42 §42.6). Kegiatan juga ditambahkan dari halaman Rencana Aksi per periode melalui US-06.02 (Q42 §42.1 butir 2). Detail kegiatan tetap dibatasi unit (Q12, Q49 §49.3).
@@ -1530,6 +1532,8 @@ Catatan tindak lanjut review (18 Oktober 2026): tautan Kelola klaim ditahan saat
 ### US-06.08 · Anggaran Kegiatan, RAB, Persyaratan Tahap Perencanaan Kegiatan, dan Penjumlahan Anggaran
 
 > **Status implementasi, audit traceability gelombang 3 (2026-11-14):** AC-6 memiliki bukti test; rincian test dan batas bukti tercatat pada [ISS-06.08](SAKIP%20-%20User%20Issues.md#iss-0608--feature-anggaran-kegiatan-rab-persyaratan-tahap-perencanaan-kegiatan-dan-penjumlahan-anggaran). Centang bukan persetujuan QA/UAT atau deployment.
+
+> **Perbaikan bug issue #282 butir A (2026-11-29):** daftar kegiatan pada penolakan dan kesiapan pengajuan (AC-4) menyebut periode kegiatan; rincian bukti pada ISS-06.08. Belum merge dan belum UAT; butir B menunggu keputusan PM.
 
 | Field | Detail |
 |---|---|
@@ -3019,3 +3023,9 @@ Matriks memuat seluruh 89 User Story per 24 Oktober 2026, termasuk US-11.06 yang
 ---
 
 **Catatan baseline Q32:** keputusan role/PIC, eligibility PJ, onboarding, logout, penggunaan 2026, dan formula IKU sudah final. Dependency terbuka yang tersisa terutama tanggal penerimaan/go-live, provider/owner operasional, notifikasi, infrastruktur, data penetapan awal 2026, dan contoh keluaran Excel UAT.
+
+## Penyelarasan UX lintas story: GitHub #283
+
+Perbaikan UX lintas story dari issue #283 mengikuti addendum **Penyelarasan UX issue #283** pada Workflow serta Keputusan Penyelarasan Q93 dan Q94: default konteks jadwal/periode (Q94), filter sekali Terapkan, label izin PJ, keadaan awal pencarian unit, presentasi bukti terpenuhi, label PIC, penanda F2 konsisten, dan arahan bantuan akses pengajuan. Q93 menambahkan catatan pengembalian/buka-kembali pada halaman kerja RA dan reviu pengajuan ulang dengan hubungan versi yang eksplisit.
+
+Ini perbaikan/tambahan presentasi pada story existing, bukan penutupan keseluruhan AC modul. Tidak mengubah hak akses, aturan kelengkapan, transisi, atau substansi versi beku. UAT/deployment tetap terpisah.

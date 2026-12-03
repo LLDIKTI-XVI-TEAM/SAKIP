@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Kegiatan\AnggaranKegiatan;
 use App\Services\Kegiatan\GerbangKlaimKegiatan;
+use App\Services\Kegiatan\RentangTanggalKegiatan;
 use App\Services\RencanaAksi\JendelaTulisRencanaAksi;
 use App\Support\AlasanAudit;
 use App\Support\PermissionCodes;
@@ -40,6 +41,7 @@ class TambahKegiatanRencanaAksi
         private readonly AuditLogger $audit,
         private readonly AnggaranKegiatan $anggaran,
         private readonly JendelaTulisRencanaAksi $jendela,
+        private readonly RentangTanggalKegiatan $rentang,
     ) {}
 
     /**
@@ -61,6 +63,10 @@ class TambahKegiatanRencanaAksi
                 $aktif = Periode::whereIn('id', $periodeIds)->where('aktif', true)->sharedLock()->pluck('id')->map(fn ($id): string => (string) $id);
                 if ($aktif->count() !== count($periodeIds)) {
                     throw ValidationException::withMessages(['periode_id' => 'Master periode tidak tersedia atau sudah nonaktif.']);
+                }
+                // Tanggal rencana hanya melekat pada periode utama (Q95 butir 3a); salinan dibuat tanpa tanggal rencana.
+                if (($data['tanggal_rencana'] ?? null) !== null) {
+                    $this->rentang->pastikan(Periode::whereKey($periodeUtama)->sharedLock()->firstOrFail(), (int) $header->tahun, (string) $data['tanggal_rencana'], 'tanggal_rencana', 'Tanggal rencana');
                 }
 
                 if (($data['anggaran'] ?? null) === null) {

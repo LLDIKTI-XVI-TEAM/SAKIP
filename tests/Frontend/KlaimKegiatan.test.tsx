@@ -46,7 +46,7 @@ const barisTabel = (): HTMLElement[] => screen.getAllByRole('row').filter((row) 
 
 /** Buka menu aksi baris lalu kembalikan pasangan [label, href] tiap item. */
 const menuAksi = (nama: string): [string | null, string | null][] => {
-    fireEvent.click(screen.getByRole('button', { name: `Aksi kegiatan ${nama}` }));
+    fireEvent.click(screen.getByRole('button', { name: `Aksi kegiatan ${nama} (Triwulan I)` }));
     return within(screen.getByRole('menu')).getAllByRole('menuitem').map((item) => [item.textContent, item.getAttribute('href')]);
 };
 
@@ -78,7 +78,7 @@ it('panel RA menampilkan anggaran per kegiatan, penanda kegiatan bersama dan kla
     expect(rapat.getByText('Klaim pengukuran')).toBeTruthy();
     expect(rapat.queryByText('Kegiatan bersama')).toBeNull();
     // Klaim pengukuran tidak dapat dikelola di halaman Kegiatan, sehingga tautannya tidak ditawarkan.
-    expect(workshop.getByRole('button', { name: 'Aksi kegiatan Workshop' })).toBeTruthy();
+    expect(workshop.getByRole('button', { name: 'Aksi kegiatan Workshop (Triwulan I)' })).toBeTruthy();
     expect(rapat.queryByRole('button', { name: /^Aksi kegiatan/ })).toBeNull();
     // Total rencana aksi tampil di kartu identitas halaman; panel hanya memuat total per periode.
     expect(screen.getByText(/^Total Rp\s?1\.500\.000 \(1 kegiatan belum diisi\)$/)).toBeTruthy();
@@ -145,6 +145,18 @@ it('tanpa rencana aksi yang dapat diklaim tidak menampilkan form dan menjelaskan
     render(<KlaimPanel kegiatanId="keg-1" klaim={{ ...panel, opsiRencanaAksi: [], can: { tambah: false }, daftar: [] }} />);
     expect(screen.queryByRole('button', { name: 'Tambah klaim' })).toBeNull();
     expect(screen.getByText(/Belum ada rencana aksi yang dapat diklaim/)).toBeTruthy();
+});
+
+it('label aksi baris kegiatan bernama sama memuat periode sehingga unik', () => {
+    const baris = { status: 'rencana', komponen_id: null, arah_dampak: 'menambah' as const, catatan: null, nama: 'Bimtek', anggaran: '0', sumber_klaim: 'rencana_aksi' as const, kegiatan_bersama: false };
+    render(<KegiatanPanel rencanaAksiId="ra-1" periode={[periode('tw1', 'Triwulan I'), periode('tw2', 'Triwulan II')]} komponen={[]} terkunci={[]}
+        kegiatan={{ daftar: [{ ...baris, id: 'k1', kegiatan_id: 'keg-1', periode_id: 'tw1' }, { ...baris, id: 'k2', kegiatan_id: 'keg-2', periode_id: 'tw2' }],
+            total: TOTAL_KOSONG, can: { tambah: false, kelola: true } }} />);
+
+    expect(screen.getAllByRole('button', { name: /^Aksi kegiatan Bimtek/ }).map((tombol) => tombol.getAttribute('aria-label'))).toEqual([
+        'Aksi kegiatan Bimtek (Triwulan I)',
+        'Aksi kegiatan Bimtek (Triwulan II)',
+    ]);
 });
 
 it('panel RA menawarkan tambah hanya untuk periode terbuka dan salin hanya ke periode terbuka lain', () => {

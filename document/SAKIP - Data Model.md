@@ -1252,6 +1252,40 @@ Riwayat versi pengajuan `pengukuran`: satu baris per pengajuan (`draft/dikembali
 
 **Sifat beku:** `UPDATE`/`DELETE` ditolak trigger `pengukuran_versi_immutable` (fungsi `reject_submission_version_mutation`) dan `TRUNCATE` ditolak `pengukuran_versi_no_truncate`; satu-satunya pengecualian adalah pengisian sekali `disahkan_by`/`disahkan_at`. Koreksi setelah pengesahan tidak mengubah versi lama: buka-kembali (ISS-08.03) dan pengajuan ulang membentuk versi baru, dan status capaian tidak diwariskan ke versi baru (§2.21).
 
+**Kontrak isi `snapshot` (jsonb):** dibentuk `SubmitPengukuran` saat pengajuan; semua nilai desimal berupa string. Konsumen: halaman reviu pengukuran (ISS-08.01, ISS-08.02) serta rekap kinerja dan ekspornya (ISS-10.02, ISS-10.03). Perubahan bentuk dicatat di sini lebih dahulu, sama dengan §2.34.
+
+| Key | Tipe | Isi |
+|---|---|---|
+| `indikator_id`, `tahun`, `periode_id` | string/int | Kunci pengukuran |
+| `nilai`, `sumber_nilai`, `status_perhitungan`, `alasan_tidak_dapat_dihitung`, `catatan` | mixed | Hasil input dan perhitungan saat pengajuan (§2.20) |
+| `progres_kegiatan`, `kendala_masalah`, `strategi_tindak_lanjut`, `tindak_lanjut_rekomendasi` | string\|null | Narasi pengukuran |
+| `indikator` | object | `{id, kode, nama, definisi, satuan, arah, tipe_perhitungan, presisi, desimal_tampilan}`; `kode` dari master, selebihnya dari `jadwal_snapshot` |
+| `sasaran` | object\|null | Q92 butir 1: `{id, kode, deskripsi}` sasaran strategis indikator dari master pada saat pengajuan; `null` bila indikator tidak bersasaran |
+| `unit_kerja` | object | `{id, nama}` unit `jadwal_snapshot` |
+| `pic` | object\|null | `{id, nama}` PJ efektif saat pengajuan |
+| `periode` | object | `{id, nama, urutan, is_nilai_akhir}` |
+| `target`, `tanpa_target_periode`, `target_pk` | string\|null, bool, string\|null | Target periode dari Rencana Aksi versi disahkan dan target PK dari `jadwal_snapshot` |
+| `rekomendasi_sebelumnya` | object\|null | `{id, isi, tahun, periode_id, disetujui_pada}` Rekomendasi Pimpinan disetujui pada periode sebelumnya yang berlaku saat pengajuan (`RekomendasiBerlaku::tampilanSebelum`); `null` bila tidak ada rekomendasi seperti itu |
+| `komponen` | array | `{komponen_id, kode, label, peran, bobot, nilai}` seluruh komponen snapshot |
+| `klaim` | array | Klaim kegiatan periode ini (tahap RA dan klaim pengukuran ini): `{id, kegiatan_id, komponen_id, arah_dampak, catatan, sumber_klaim, kegiatan_bersama, kegiatan: {id, periode_id, nama, tujuan, status, anggaran, tanggal_rencana, tanggal_realisasi, sasaran_peserta, realisasi_peserta, justifikasi, uraian_pelaksanaan, kendala, strategi_tindaklanjut, bukti_dukungs[]}}`. Q92 butir 2: `kegiatan.anggaran` berupa string rupiah bulat atau `null` dan kuncinya selalu ditulis; `kegiatan_bersama` boolean penanda kegiatan bersama (§2.26) yang dihitung saat pengajuan lalu dibekukan |
+| `persyaratan_bukti` | array | Keluaran evaluator bukti tahap pengukuran saat pengajuan (Q24) |
+| `bukti_dukungs` | array | Bukti berlaku saat pengajuan, termasuk `path` privat yang hanya dipakai server |
+
+**Versi sebelum Q92** tidak memiliki key `sasaran`, `klaim[].kegiatan_bersama`, dan `klaim[].kegiatan.anggaran`. Pembaca menampilkannya sebagai "Tidak tercatat pada versi ini" dan tidak mengisinya dari master atau dari Rencana Aksi hidup ([K4 #177](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/177#issuecomment-6438390296)); tidak ada backfill (Q92 butir 3). Key `anggaran` yang ada dengan nilai `null` berarti anggaran belum diisi, bukan tidak tercatat.
+
+**Narasi pada rekap dan ekspornya** ([#285](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/285), [K1-K3](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/285#issuecomment-7320484237)). Pembaca rekap menentukan keadaan setiap narasi pada versi disahkan; halaman dan ekspor memetakannya ke teks yang sama. Key tidak ada ditulis "Tidak tercatat pada versi ini", key ada tetapi kosong ditulis "Tidak diisi" (pada alur pengajuan saat ini hanya mungkin lewat pengecualian periode lampau Q46 §46.1), dan key terisi ditulis isinya. Baris yang belum disahkan tetap "Belum disahkan".
+
+Untuk `tindak_lanjut_rekomendasi`, penentunya adalah key `rekomendasi_sebelumnya`, karena narasi dibekukan lebih dahulu daripada `rekomendasi_sebelumnya` sehingga ada versi yang memiliki key tindak lanjut tanpa catatan apakah ada rekomendasi:
+
+| Keadaan snapshot | Teks di halaman dan ekspor |
+|---|---|
+| Key `rekomendasi_sebelumnya` tidak ada | "Tidak tercatat pada versi ini" |
+| `rekomendasi_sebelumnya` bernilai `null` | "Tidak ada rekomendasi periode sebelumnya", termasuk bila `tindak_lanjut_rekomendasi` berisi sisa teks draf; teks itu tidak dikirim ke halaman |
+| Ada rekomendasi, tindak lanjut terisi | Isi tindak lanjut |
+| Ada rekomendasi, tindak lanjut kosong (pada alur pengajuan saat ini hanya mungkin lewat Q46 §46.1) | "Tidak diisi" |
+
+Rekap hanya meneruskan `{isi, tahun}` dari `rekomendasi_sebelumnya` ke halaman; nama periode rekomendasi tidak dibekukan.
+
 ---
 
 ### 2.21 `status_capaian`
@@ -1418,7 +1452,7 @@ Aktivitas konkret yang dilaksanakan unit pada suatu periode, sebagai bukti pendu
 | `sasaran_peserta` | int | nullable | Target jumlah peserta |
 | `keterangan_peserta` | varchar | nullable | mis. "tim penyusun SPMI dari 30 PTS" |
 | `lokasi` | varchar | nullable | |
-| `tanggal_rencana` | date | nullable | |
+| `tanggal_rencana` | date | nullable | Opsional; bila diisi harus berada di dalam rentang tanggal periode kegiatan pada tahun kegiatan, sama seperti `tanggal_realisasi` (Q95, Q70 §70.1 butir 3d). Diperiksa setiap kali data rencana disimpan; data lama di luar rentang tetap terbaca. Status implementasi: issue #294 |
 | `tanggal_realisasi` | date | nullable | Wajib saat kegiatan ditandai `terlaksana`; harus berada di dalam rentang tanggal periode kegiatan pada tahun kegiatan (Q74 §74.2 butir 3, Q70 §70.1 butir 3). Status implementasi: ISS-06.03 |
 | `biaya_terpakai` | numeric | nullable; nonnegatif (`>= 0`) | **Rupiah, Q74 §74.2:** satu angka per kegiatan, wajib saat kegiatan ditandai `terlaksana`; `0` sah dan nilai di atas `anggaran` tidak ditolak. `null` selama kegiatan belum dicatat terlaksana. Tidak dipakai dalam penjumlahan anggaran (§2.26; Q74 §74.2 butir 6). Status implementasi: kolom, CHECK `kegiatan_biaya_terpakai_nonnegatif`, dan validasi bilangan bulat 0 sampai 15 digit diterapkan ISS-06.03 |
 | `anggaran` | numeric | nullable hanya untuk data lama, data awal 2026, dan periode lampau 2026; nonnegatif (`>= 0`) | **Rupiah, wajib sejak Q42:** diisi saat kegiatan dibuat atau diubah; `0` sah dan kegiatan beranggaran nol tetap dapat diklaim; `null` hanya pada data sebelum Q42 dan diperlakukan sebagai belum diisi, tidak dihitung sebagai `0` (Q42 §42.2 butir 1–2). Kegiatan data awal 2026 dan kegiatan pada periode lampau juga boleh tanpa anggaran (tercatat belum diisi), karena Rencana Aksi resmi hanya memuat anggaran per Rincian Output (Q46 §46.1 butir 3). Status implementasi: input dan validasi (bilangan bulat 0 sampai 15 digit) serta CHECK `kegiatan_anggaran_nonnegatif` diterapkan ISS-06.08; penjumlahan diterapkan ISS-06.08 (§2.26). Semula: kolom tersedia tanpa jalur pengisian sampai fase lanjutan (digantikan Q42) |
@@ -1483,7 +1517,7 @@ Menyatakan kegiatan mana yang mendukung suatu rencana aksi/indikator, dan berdam
 
 **Siklus koreksi klaim (Q26):** koreksi klaim mengikuti sumbernya — klaim `sumber_klaim = rencana_aksi` mengikuti siklus Rencana Aksi, sedangkan klaim `sumber_klaim = pengukuran` mengikuti siklus Pengukuran terkait. Koreksi baru masuk versi pengajuan berikutnya; snapshot versi historis tidak berubah. Status implementasi 3 November 2026: penulis klaim tahap pengukuran dibuat di ISS-06.05 bagian 2 (#221); jalur koreksinya dikerjakan sebagai lanjutan ISS-06.06 (#223) setelah #221 merge. Sampai jalur itu tersedia, upaya menghapus klaim tahap pengukuran ditolak dan diaudit.
 
-**Penjumlahan anggaran (Q42 §42.2 butir 4–6; diterapkan ISS-06.08, tampilan dashboard per IKU mengikuti ISS-10.01):** anggaran kegiatan yang diklaim dijumlahkan otomatis per periode, per rencana aksi, dan per IKU. Kegiatan yang diklaim pada lebih dari satu rencana aksi/IKU ditampilkan penuh di setiap IKU dengan penanda **"kegiatan bersama"**, sedangkan total per unit dan per tahun dihitung dari **kegiatan unik** agar tidak terhitung ganda. Penanda dan total adalah nilai turunan tampilan, tidak disimpan. Kegiatan dengan `anggaran` kosong (data lama, data awal 2026, atau periode lampau 2026; Q46 §46.1 butir 3) tidak dihitung sebagai `0`, dan total menandai keberadaannya. Kegiatan lanjutan hasil geser periode (`kegiatan_asal_id`) menyalin `anggaran` kegiatan asal dan dapat diubah; kegiatan asal berstatus `ditunda` tidak dihitung dalam total setelah lanjutannya diklaim (Q69 §69.6), dinilai per lingkup (Q69 §69.6 butir 4), sehingga anggarannya hanya terhitung pada kegiatan lanjutan. Total yang sudah dibekukan pada `rencana_aksi_versi` tidak berubah (Q42 §42.2 butir 6).
+**Penjumlahan anggaran (Q42 §42.2 butir 4–6; diterapkan ISS-06.08, tampilan dashboard per IKU mengikuti ISS-10.01):** anggaran kegiatan yang diklaim dijumlahkan otomatis per periode, per rencana aksi, dan per IKU. Kegiatan yang diklaim pada lebih dari satu rencana aksi/IKU ditampilkan penuh di setiap IKU dengan penanda **"kegiatan bersama"**, sedangkan total per unit dan per tahun dihitung dari **kegiatan unik** agar tidak terhitung ganda. Penanda dan total adalah nilai turunan tampilan, tidak disimpan, kecuali penanda pada klaim yang dibekukan di `pengukuran_versi.snapshot.klaim[].kegiatan_bersama`: nilainya dihitung saat pengajuan pengukuran lalu dibekukan dan tidak dihitung ulang (Q92 butir 2, §2.20a). Kegiatan dengan `anggaran` kosong (data lama, data awal 2026, atau periode lampau 2026; Q46 §46.1 butir 3) tidak dihitung sebagai `0`, dan total menandai keberadaannya. Kegiatan lanjutan hasil geser periode (`kegiatan_asal_id`) menyalin `anggaran` kegiatan asal dan dapat diubah; kegiatan asal berstatus `ditunda` tidak dihitung dalam total setelah lanjutannya diklaim (Q69 §69.6), dinilai per lingkup (Q69 §69.6 butir 4), sehingga anggarannya hanya terhitung pada kegiatan lanjutan. Total yang sudah dibekukan pada `rencana_aksi_versi` tidak berubah (Q42 §42.2 butir 6).
 
 ---
 
@@ -1840,6 +1874,7 @@ Riwayat versi pengajuan `rencana_aksi`: satu baris per pengajuan (submit) pada s
 | Key | Tipe | Isi |
 |---|---|---|
 | `indikator` | object | `{kode, nama}`; `nama` dari snapshot beku, `kode` dari master |
+| `sasaran` | object\|null | Q92 butir 1: `{id, kode, deskripsi}` sasaran strategis indikator dari master pada saat submit; `null` bila indikator tidak bersasaran. Versi sebelum Q92 tidak memiliki key ini dan dokumen resmi menuliskannya "Tidak tercatat pada versi ini" ([K7 #179](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/179#issuecomment-6476048514)) |
 | `unit_kerja` | object | `{id, nama}` unit header |
 | `pic` | object\|null | `{id, nama}` PJ efektif pada tanggal submit (zona Asia/Makassar), sama dengan `dasar_izin_pengajuan.pic_id`; null pada jalur Perencanaan tanpa PJ |
 | `uraian` | string\|null | `rencana_aksi.uraian` |
