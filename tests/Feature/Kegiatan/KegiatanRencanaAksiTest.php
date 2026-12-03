@@ -9,6 +9,7 @@ use App\Models\Periode;
 use App\Models\PeriodeJadwal;
 use App\Models\RencanaAksi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesRencanaAksiFixture;
 use Tests\TestCase;
 
@@ -25,6 +26,8 @@ class KegiatanRencanaAksiTest extends TestCase
         parent::setUp();
         $this->setUpRencanaAksiFixture();
         $this->tw1 = Periode::findOrFail($this->snapshot->periode_mulai_id);
+        // Tanggal rencana wajib di dalam rentang periode (Q95), jadi periode utama butuh tanggal di Master Periode.
+        $this->tw1->update(['bulan_mulai' => 1, 'hari_mulai' => 1, 'bulan_selesai' => 3, 'hari_selesai' => 31]);
         $this->tw2 = Periode::create(['nama' => 'Triwulan II', 'urutan' => 2, 'aktif' => true, 'is_nilai_akhir' => false]);
         PeriodeJadwal::create(['jadwal_id' => $this->jadwal->id, 'periode_id' => $this->tw2->id, 'pengisian_mulai' => '2026-04-01',
             'pengisian_selesai' => '2026-06-30']);
@@ -43,6 +46,44 @@ class KegiatanRencanaAksiTest extends TestCase
             [$klaim->rencana_aksi_id, $klaim->kegiatan_id, $klaim->sumber_klaim, $klaim->created_by]);
         $this->assertSame(1, AuditLog::where('tindakan', 'kegiatan.buat')->where('objek_id', $kegiatan->id)->count());
         $this->assertSame(1, AuditLog::where('tindakan', 'klaim_kegiatan.tambah')->where('objek_id', $klaim->id)->count());
+    }
+
+    public function test_tanggal_rencana_di_luar_rentang_periode_ditolak_tanpa_kegiatan_maupun_klaim(): void
+    {
+        foreach (['2025-12-31', '2026-04-01', '2026-11-20'] as $tanggal) {
+            $this->actingAs($this->actor)->post($this->url(), $this->payload(['tanggal_rencana' => $tanggal]))
+                ->assertSessionHasErrors(['tanggal_rencana' => 'Tanggal rencana harus di dalam rentang Triwulan I 2026 (2026-01-01 sampai 2026-03-31).']);
+        }
+
+        // Salinan tidak memeriksa periodenya, tetapi periode utama tetap diperiksa.
+        $this->post($this->url(), $this->payload(['tanggal_rencana' => '2026-11-20', 'salin_ke_periode_ids' => [$this->tw2->id]]))
+            ->assertSessionHasErrors('tanggal_rencana');
+
+        $this->assertSame(0, DB::table('kegiatan')->count());
+        $this->assertSame(0, DB::table('klaim_kegiatan')->count());
+        $this->assertSame(4, AuditLog::where('tindakan', 'kegiatan.buat_ditolak')->where('objek_id', $this->rencanaAksi->id)->count());
+    }
+
+    public function test_tanggal_rencana_pada_batas_rentang_inklusif_dan_kosong_tersimpan(): void
+    {
+        foreach (['2026-01-01', '2026-03-31', null] as $tanggal) {
+            $this->actingAs($this->actor)->post($this->url(), $this->payload(['tanggal_rencana' => $tanggal]))->assertSessionHasNoErrors();
+        }
+
+        $this->assertEqualsCanonicalizing(['2026-01-01', '2026-03-31', null],
+            Kegiatan::all()->map(fn (Kegiatan $kegiatan) => $kegiatan->tanggal_rencana?->format('Y-m-d'))->all());
+    }
+
+    public function test_rentang_periode_utama_belum_diatur_menolak_tanggal_rencana_terisi(): void
+    {
+        $this->tw1->update(['bulan_mulai' => null, 'hari_mulai' => null, 'bulan_selesai' => null, 'hari_selesai' => null]);
+
+        $this->actingAs($this->actor)->post($this->url(), $this->payload(['tanggal_rencana' => '2026-03-20']))
+            ->assertSessionHasErrors(['tanggal_rencana' => 'Tanggal periode Triwulan I belum diatur di Master Periode.']);
+        $this->assertSame(0, DB::table('kegiatan')->count());
+
+        $this->post($this->url(), $this->payload(['tanggal_rencana' => null]))->assertSessionHasNoErrors();
+        $this->assertSame(1, DB::table('kegiatan')->count());
     }
 
     public function test_data_awal_2026_lewat_jalur_perencanaan_boleh_tanpa_anggaran(): void

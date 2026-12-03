@@ -14,6 +14,7 @@ use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionResolver;
 use App\Services\Authorization\ResolveLockedActor;
 use App\Services\Kegiatan\AnggaranKegiatan;
+use App\Services\Kegiatan\RentangTanggalKegiatan;
 use App\Services\RencanaAksi\JendelaTulisRencanaAksi;
 use App\Support\PermissionDecision;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -31,6 +32,7 @@ class SimpanKegiatan
         private readonly AnggaranKegiatan $anggaran,
         private readonly PermissionResolver $resolver,
         private readonly JendelaTulisRencanaAksi $jendela,
+        private readonly RentangTanggalKegiatan $rentang,
     ) {}
 
     /** Audit penolakan awal memakai keputusan asli; target update dari binding, target create diverifikasi di DB. */
@@ -124,6 +126,10 @@ class SimpanKegiatan
                     if ($kegiatan->kegiatan_asal_id && $changedContext !== []) {
                         throw ValidationException::withMessages(array_fill_keys($changedContext, 'Unit, tahun, dan periode kegiatan lanjutan tidak dapat diubah.'));
                     }
+                }
+                // Diperiksa terhadap periode dan tahun yang akan disimpan, termasuk data lama dan perubahan periode (Q95 butir 3b, 4).
+                if (($data['tanggal_rencana'] ?? null) !== null) {
+                    $this->rentang->pastikan($periode, (int) $data['tahun'], (string) $data['tanggal_rencana'], 'tanggal_rencana', 'Tanggal rencana');
                 }
                 $jalurPerencanaan = $this->jendela->jalurPerencanaan($this->resolver->resolve($currentActor, $id ? 'kegiatan:update' : 'kegiatan:create', $unitId));
                 if ($data['anggaran'] === null && ! $this->anggaran->bolehKosong((int) $data['tahun'], $data['periode_id'], $jalurPerencanaan)) {

@@ -13,6 +13,7 @@ use App\Services\Authorization\ResolveLockedActor;
 use App\Services\Kegiatan\AnggaranKegiatan;
 use App\Services\Kegiatan\GerbangBerkasKegiatan;
 use App\Services\Kegiatan\PersyaratanPerencanaanKegiatan;
+use App\Services\Kegiatan\RentangTanggalKegiatan;
 use App\Services\RencanaAksi\JendelaTulisRencanaAksi;
 use App\Support\PermissionDecision;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -27,6 +28,7 @@ class CatatRealisasiKegiatan
         private readonly AuditLogger $audit,
         private readonly PersyaratanPerencanaanKegiatan $persyaratan,
         private readonly JendelaTulisRencanaAksi $jendela,
+        private readonly RentangTanggalKegiatan $rentang,
     ) {}
 
     /** Audit penolakan; `$kurang` berisi persyaratan bukti yang belum terpenuhi bila gerbang terlaksana menolak. */
@@ -155,11 +157,7 @@ class CatatRealisasiKegiatan
     private function pastikanDalamRentang(Kegiatan $kegiatan, string $tanggal): void
     {
         $periode = Periode::whereKey($kegiatan->periode_id)->sharedLock()->firstOrFail();
-        $rentang = $periode->rentangPadaTahun((int) $kegiatan->tahun)
-            ?? throw ValidationException::withMessages(['tanggal_realisasi' => "Tanggal periode {$periode->nama} belum diatur di Master Periode."]);
-        if ($tanggal < $rentang['mulai'] || $tanggal > $rentang['selesai']) {
-            throw ValidationException::withMessages(['tanggal_realisasi' => "Tanggal realisasi harus di dalam rentang {$periode->nama} {$kegiatan->tahun} ({$rentang['mulai']} sampai {$rentang['selesai']})."]);
-        }
+        $this->rentang->pastikan($periode, (int) $kegiatan->tahun, $tanggal, 'tanggal_realisasi', 'Tanggal realisasi');
     }
 
     /** @return array<string, mixed> */
