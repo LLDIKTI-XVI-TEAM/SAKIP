@@ -116,7 +116,9 @@ class PelaksanaanKegiatanTest extends TestCase
     public function test_tanggal_realisasi_wajib_di_dalam_rentang_periode_pada_tahun_kegiatan(): void
     {
         foreach (['2025-12-31', '2026-04-01', '2027-02-01'] as $tanggal) {
-            $this->realisasi(['tanggal_realisasi' => $tanggal])->assertStatus(422)->assertJsonValidationErrors('tanggal_realisasi');
+            // Pesan lengkap dikunci karena teksnya dibentuk dari label pemanggil di service bersama (Q95).
+            $this->realisasi(['tanggal_realisasi' => $tanggal])->assertStatus(422)
+                ->assertJsonValidationErrors(['tanggal_realisasi' => 'Tanggal realisasi harus di dalam rentang Triwulan I 2026 (2026-01-01 sampai 2026-03-31).']);
         }
         foreach (['2026-01-01', '2026-03-31'] as $tanggal) {
             $this->realisasi(['tanggal_realisasi' => $tanggal])->assertRedirect();
