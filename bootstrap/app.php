@@ -10,6 +10,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
+use Inertia\Inertia;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -19,9 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['auth' => AuthenticateWithRejectionMarker::class, 'active' => EnsureUserIsActive::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Exception autentikasi melewati header middleware; Back dari SSO tidak boleh memakai redirect lama.
+        // Exception autentikasi/otorisasi melewati header middleware; Back tidak boleh memakai respons lama.
         $exceptions->respond(function ($response, Throwable $exception) {
-            if ($exception instanceof AuthenticationException) {
+            if ($exception instanceof AuthenticationException || $response->getStatusCode() === 403) {
                 $response->headers->set('Cache-Control', 'no-store, private');
             }
 
@@ -52,11 +53,44 @@ return Application::configure(basePath: dirname(__DIR__))
                 return $recovery($request, 419, 'csrf_mismatch', true);
             }
 
-            if ($request->header('X-Inertia') && $exception->getStatusCode() === 403) {
-                if (in_array(strtoupper($request->method()), ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+            if ($exception->getStatusCode() === 403) {
+                $rawMessage = trim($exception->getMessage());
+                $isDefaultOrEmpty = $rawMessage === ''
+                    || in_array(rtrim(strtolower($rawMessage), '.'), [
+                        'this action is unauthorized',
+                        'forbidden',
+                        'access denied',
+                    ], true);
+
+                $isApiOrJson = $request->is('api/*') || $request->expectsJson();
+                $isSafeMethod = $request->isMethodSafe();
+
+                $normalizedMessage = match (true) {
+                    ! $isDefaultOrEmpty => $rawMessage,
+                    $isSafeMethod && ! $isApiOrJson => 'Anda tidak memiliki akses ke halaman ini.',
+                    default => 'Akses ditolak.',
+                };
+
+                if ($isApiOrJson) {
                     return response()->json([
-                        'message' => $exception->getMessage() ?: 'Akses ditolak.',
+                        'message' => $normalizedMessage,
                     ], 403, ['Cache-Control' => 'no-store, private']);
+                }
+
+                if ($request->header('X-Inertia') && in_array(strtoupper($request->method()), ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+                    return response()->json([
+                        'message' => $normalizedMessage,
+                    ], 403, ['Cache-Control' => 'no-store, private']);
+                }
+
+                if ($isSafeMethod) {
+                    $response = Inertia::render('Errors/403', [
+                        'status' => 403,
+                        'message' => $normalizedMessage,
+                    ])->toResponse($request)->setStatusCode(403);
+                    $response->headers->set('Cache-Control', 'no-store, private');
+
+                    return $response;
                 }
             }
         });

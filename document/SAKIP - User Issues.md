@@ -549,10 +549,12 @@ kegiatan:update
 
 > **Status implementasi, audit traceability gelombang 3 (2026-11-14):** centang menunjukkan bukti test otomatis di `development` `eadfabf2`, bukan persetujuan QA/UAT, merge, atau deployment. Test: AC-7 `UserStatusMigrationTest::test_status_cutover_preserves_identity_relations_and_history_in_both_directions` (baris audit `pengguna.aktivasi` lama tetap identik setelah migrasi naik dan turun) dan `AccessFoundationTest::test_database_rejects_raw_update_and_delete_of_final_audit_records`. AC-5 tetap terbuka: pengalihan `/auth/pending` ke dashboard untuk akun aktif berperan ada di kode (`PendingAccount`), tetapi belum ada test yang menetapkan peran lalu membuka "Periksa status".
 
+> **Penyelarasan #280 (2026-12-01):** perilaku AC-2 diselaraskan dengan Workflow §21.1 oleh [#280](https://github.com/LLDIKTI-XVI-TEAM/SAKIP/issues/280). Test: `EnsureUserIsActiveAndAccessDeniedTest` (ditambah kontrol pada `AuthHttpTest`, `ExplicitDenyTest`, `DashboardAksesTest`, `JadwalPagesTest`, `MonitoringPenanggungJawabTest`, `NotifikasiHttpTest`, `RegulasiFeatureTest`, `IndexStatusCapaianTest`, dan `VerticalSlice1Test`).
+
 #### Acceptance Criteria
 
 - [x] **AC-1:** login SSO pertama membuat user `aktif` tanpa role, audit `pengguna.terdaftar` mencatat `status: aktif`, dan pengguna diarahkan ke "Menunggu penetapan peran".
-- [x] **AC-2:** user aktif tanpa role mendapat 403 di `/dashboard` dan `/akses/peran`, dan seluruh `can.*` bernilai `false`.
+- [x] **AC-2:** user aktif tanpa role yang membuka `/dashboard`, `/akses/peran`, atau rute ber-`active` lain lewat GET diarahkan ke 'Menunggu penetapan peran'; GET JSON dan mutasi ditolak 403; seluruh `can.*` bernilai `false`.
 - [x] **AC-3:** user yang dinonaktifkan tetap `nonaktif` setelah login ulang dan melihat "Akun tidak aktif".
 - [x] **AC-4:** bootstrap berhasil sekali untuk akun aktif tanpa role yang tercatat onboarding; kandidat berperan atau tanpa jejak onboarding ditolak tanpa perubahan data.
 - [ ] **AC-5:** setelah admin menetapkan role, pengguna dapat masuk dashboard melalui "Periksa status".

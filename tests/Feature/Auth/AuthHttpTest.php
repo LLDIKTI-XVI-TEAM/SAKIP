@@ -71,8 +71,8 @@ class AuthHttpTest extends TestCase
         $this->mock(KeycloakIdentityProvider::class)->shouldReceive('identity')->once()->andReturn(['subject' => 'pending-canary', 'nama' => 'Pengguna Uji', 'email' => 'test@example.test']);
         $this->get('/auth/keycloak/callback')->assertRedirect('/auth/pending');
         $this->assertAuthenticated();
-        $this->get('/dashboard')->assertForbidden();
-        $this->get('/akses/peran')->assertForbidden();
+        $this->get('/dashboard')->assertRedirect('/auth/pending');
+        $this->get('/akses/peran')->assertRedirect('/auth/pending');
         $this->post('/akses/peran/00000000-0000-4000-8000-000000000000', ['role_id' => '00000000-0000-4000-8000-000000000001', 'alasan' => 'Uji', 'expected_assignment' => null])->assertForbidden();
         $response = $this->get('/auth/pending');
         $response->assertInertia(fn (Assert $page) => $page->component('Auth/Pending')->where('pendingReason', 'role')->where('auth.user.status', 'aktif')->where('auth.user.nama', 'Pengguna Uji')->where('auth.can', fn ($can) => collect($can)->every(fn ($value) => $value === false))->missing('demo_users')->missing('auth.user.keycloak_id')->missing('auth.user.password'));
@@ -85,7 +85,7 @@ class AuthHttpTest extends TestCase
         $this->mock(KeycloakIdentityProvider::class)->shouldReceive('identity')->twice()->andReturn(['subject' => 'no-role', 'nama' => 'Fixture', 'email' => 'fixture@example.test']);
         $this->get('/auth/keycloak/callback')->assertRedirect('/auth/pending');
         $this->get('/auth/pending')->assertInertia(fn (Assert $page) => $page->component('Auth/Pending')->where('pendingReason', 'role')->where('auth.user.status', 'aktif')->where('auth.can', fn ($can) => collect($can)->every(fn ($value) => $value === false)));
-        $this->get('/dashboard')->assertForbidden();
+        $this->get('/dashboard')->assertRedirect('/auth/pending');
         $this->withSession(['auth_recovery_requested' => true])->get('/auth/keycloak/callback')->assertRedirect('/auth/recovered');
         $this->assertSame(0, $user->roles()->count());
     }
@@ -241,7 +241,7 @@ class AuthHttpTest extends TestCase
         $this->withSession(['auth_recovery_requested' => true])->get('/auth/keycloak/callback')
             ->assertRedirect('/auth/recovered')->assertSessionMissing('auth_recovery_requested');
         $this->get('/auth/recovered')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Auth/Recovered')->where('auth.can.dashboard', false));
-        $this->get('/dashboard')->assertForbidden();
+        $this->get('/dashboard')->assertRedirect('/auth/pending');
         $this->get('/auth/keycloak/callback')->assertRedirect('/auth/pending');
         $this->assertAuthenticatedAs($user);
     }
